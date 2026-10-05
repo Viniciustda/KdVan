@@ -31,7 +31,7 @@ Ida = busca em casa, entrega na escola. Volta = busca na escola, entrega em casa
 3. Se o responsável muda a presença com a viagem em andamento, um gatilho (`sync_stops_on_override`)
    marca/devolve a parada; o motorista recebe por Realtime e a rota é recalculada.
 4. Gatilhos geram avisos (`notify_*`): buscado, chegou, van chegando (<400 m), cancelamento, atraso.
-5. `finish_trip` entrega quem ainda está a bordo e apaga a localização.
+5. `finish_trip` **nunca confirma entrega**: quem ficou pendente/a bordo gera alerta aos responsáveis ("viagem encerrada sem confirmação"), o app pede confirmação ao motorista, e a localização é apagada.
 
 ## Segurança
 - RLS em todas as tabelas; helpers em `private.*` (não expostos pela API) evitam recursão entre políticas.

@@ -39,6 +39,10 @@ begin
   execute 'set local role authenticated';
   perform finish_trip('00000000-0000-0000-0000-0000000000c7');
   reset role;
+  select count(*) into n from trip_stops where trip_id = '00000000-0000-0000-0000-0000000000c7' and status = 'dropped_off';
+  insert into results values ('finalizar não confirma entrega de quem estava pendente', n = 0);
+  select count(*) into n from notifications where user_id = '00000000-0000-0000-0000-00000000c001' and title like 'Atenção: viagem encerrada%';
+  insert into results values ('responsável é avisado de parada sem confirmação', n = 1);
   select count(*) into n from van_locations where van_id = '00000000-0000-0000-0000-0000000000c9';
   insert into results values ('localização apagada ao finalizar', n = 0);
 

@@ -19,6 +19,9 @@ const DIRS: Direction[] = ['to_school', 'to_home'];
 function statusText(trip: Trip, stop: TripStop | undefined): { text: string; color: string } {
   if (!stop) return { text: 'Seu filho não está nesta viagem', color: colors.muted };
   if (stop.status === 'skipped') return { text: 'Seu filho não vai nesta viagem', color: colors.muted };
+  if (trip.status === 'completed' && stop.status !== 'dropped_off') {
+    return { text: 'Viagem encerrada SEM confirmação de entrega. Entre em contato com o motorista.', color: colors.danger };
+  }
   const toSchool = trip.direction === 'to_school';
   if (stop.status === 'pending') {
     const eta = stop.eta ? ` · previsto ${etaText(stop.eta)}` : '';

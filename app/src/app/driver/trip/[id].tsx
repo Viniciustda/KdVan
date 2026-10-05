@@ -11,7 +11,7 @@ import { outbox, overlay, type OutboxOp } from '../../../lib/outbox';
 import { isOnline, onReconnect } from '../../../lib/network';
 import { formatTime } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
-import { notify, ui, colors } from '../../../lib/ui';
+import { confirmAction, notify, ui, colors } from '../../../lib/ui';
 import { directionLabel, type LatLng, type Trip, type TripStop, type Van } from '../../../lib/types';
 
 type Stop = TripStop & {
@@ -244,11 +244,21 @@ export default function TripScreen() {
     notify('Aviso enviado', `${data} responsável(is) avisado(s).`);
   }
 
-  async function finish() {
+  async function doFinish() {
     const { error } = await supabase.rpc('finish_trip', { p_trip: id });
     if (error) return notify('Erro', error.message);
     await stopTracking();
     router.back();
+  }
+
+  function finish() {
+    const open = pending.length + onboard.length;
+    if (open === 0) return doFinish();
+    confirmAction(
+      'Finalizar com alunos sem confirmação',
+      `Ainda há ${onboard.length} aluno(s) a bordo e ${pending.length} sem embarque confirmado. Os responsáveis serão avisados de que a viagem foi encerrada sem confirmação.`,
+      doFinish,
+    );
   }
 
   if (!trip || !van) return <View style={ui.screen}><Text>Carregando…</Text></View>;
