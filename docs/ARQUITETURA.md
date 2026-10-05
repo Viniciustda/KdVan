@@ -32,6 +32,7 @@ Ida = busca em casa, entrega na escola. Volta = busca na escola, entrega em casa
    marca/devolve a parada; o motorista recebe por Realtime e a rota é recalculada.
 4. Gatilhos geram avisos (`notify_*`): buscado, chegou, van chegando (<400 m), cancelamento, atraso.
 5. `finish_trip` **nunca confirma entrega**: quem ficou pendente/a bordo gera alerta aos responsáveis ("viagem encerrada sem confirmação"), o app pede confirmação ao motorista, e a localização é apagada.
+6. Um agendador (pg_cron, 15 min) encerra viagens abertas há mais de 6 h e apaga posições antigas.
 
 ## Segurança
 - RLS em todas as tabelas; helpers em `private.*` (não expostos pela API) evitam recursão entre políticas.

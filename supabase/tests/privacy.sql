@@ -46,6 +46,23 @@ begin
   select count(*) into n from van_locations where van_id = '00000000-0000-0000-0000-0000000000c9';
   insert into results values ('localização apagada ao finalizar', n = 0);
 
+  -- viagem esquecida aberta é encerrada automaticamente
+  reset role;
+  insert into trips (id, van_id, date, direction, status, started_at)
+    values ('00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000c9', current_date + 1, 'to_home', 'in_progress', now() - interval '7 hours');
+  insert into trip_stops (trip_id, student_id, position) values ('00000000-0000-0000-0000-0000000000c8', '00000000-0000-0000-0000-0000000000c5', 1);
+  insert into van_locations (van_id, lat, lng) values ('00000000-0000-0000-0000-0000000000c9', -23.5, -46.6) on conflict (van_id) do nothing;
+  select private.auto_close_stale_trips() into n;
+  insert into results values ('agendador encerra viagem aberta há mais de 6 h', n = 1);
+  select count(*) into n from trips where id = '00000000-0000-0000-0000-0000000000c8' and status = 'completed';
+  insert into results values ('viagem esquecida fica concluída', n = 1);
+  select count(*) into n from van_locations where van_id = '00000000-0000-0000-0000-0000000000c9';
+  insert into results values ('localização apagada pelo agendador', n = 0);
+  insert into trips (id, van_id, date, direction, status, started_at)
+    values ('00000000-0000-0000-0000-0000000000ca', '00000000-0000-0000-0000-0000000000c9', current_date + 2, 'to_school', 'in_progress', now() - interval '1 hour');
+  select private.auto_close_stale_trips() into n;
+  insert into results values ('viagem recente não é encerrada', n = 0);
+
   -- exclusão de conta do responsável leva o filho e o resto
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000c001","role":"authenticated"}', true);
   execute 'set local role authenticated';
