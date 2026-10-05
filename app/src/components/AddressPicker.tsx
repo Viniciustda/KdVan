@@ -34,7 +34,7 @@ export function AddressPicker({ placeholder, value, onChange }: {
         onSubmitEditing={search}
         returnKeyType="search"
       />
-      <Pressable style={ui.buttonSecondary} onPress={search} disabled={busy}>
+      <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={search} disabled={busy}>
         {busy ? <ActivityIndicator /> : <Text style={ui.buttonSecondaryText}>Buscar endereço</Text>}
       </Pressable>
       {error && <Text style={ui.error}>{error}</Text>}
@@ -42,7 +42,7 @@ export function AddressPicker({ placeholder, value, onChange }: {
         <Text style={ui.success}>✓ {value.label}</Text>
       ) : (
         results.map((r) => (
-          <Pressable key={`${r.lat},${r.lng}`} style={ui.card} onPress={() => { onChange(r); setResults([]); }}>
+          <Pressable accessibilityRole="button" key={`${r.lat},${r.lng}`} style={ui.card} onPress={() => { onChange(r); setResults([]); }}>
             <Text>{r.label}</Text>
           </Pressable>
         ))

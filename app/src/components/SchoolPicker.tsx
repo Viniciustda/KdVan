@@ -37,7 +37,7 @@ export function SchoolPicker({ value, known, onChange }: {
           <Text style={ui.muted}>Escolas já usadas:</Text>
           <View style={[ui.row, { flexWrap: 'wrap' }]}>
             {known.map((k) => (
-              <Pressable key={k.id} style={[ui.chipSmall, value.existing?.id === k.id && ui.chipActive]}
+              <Pressable accessibilityRole="button" key={k.id} style={[ui.chipSmall, value.existing?.id === k.id && ui.chipActive]}
                 onPress={() => onChange({ ...value, existing: value.existing?.id === k.id ? null : k })}>
                 <Text style={value.existing?.id === k.id ? ui.chipTextActive : ui.chipText}>{k.name}</Text>
               </Pressable>

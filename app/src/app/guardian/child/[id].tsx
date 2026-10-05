@@ -207,7 +207,7 @@ export default function ChildScreen() {
             <Text style={{ fontWeight: '600' }}>{school?.name ?? 'Sem escola definida'}</Text>
             {school?.address && <Text style={ui.muted}>{school.address}</Text>}
             {(times.start || times.end) && <Text style={ui.muted}>Entrada {times.start || '—'} · Saída {times.end || '—'}</Text>}
-            {isOwner && <Pressable style={ui.buttonSecondary} onPress={() => {
+            {isOwner && <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => {
               setSchoolInput({ ...emptySchool, existing: school, start: times.start, end: times.end });
               setEditSchool(true);
             }}>
@@ -217,8 +217,8 @@ export default function ChildScreen() {
         ) : (
           <>
             <SchoolPicker value={schoolInput} known={known} onChange={setSchoolInput} />
-            <Pressable style={ui.button} onPress={saveSchool}><Text style={ui.buttonText}>Salvar escola</Text></Pressable>
-            <Pressable style={ui.buttonSecondary} onPress={() => setEditSchool(false)}><Text style={ui.buttonSecondaryText}>Cancelar</Text></Pressable>
+            <Pressable accessibilityRole="button" style={ui.button} onPress={saveSchool}><Text style={ui.buttonText}>Salvar escola</Text></Pressable>
+            <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => setEditSchool(false)}><Text style={ui.buttonSecondaryText}>Cancelar</Text></Pressable>
           </>
         )}
       </View>
@@ -228,7 +228,7 @@ export default function ChildScreen() {
           <Text style={ui.h2}>Vincular a uma van</Text>
           <Text style={ui.muted}>Peça o código de convite ao motorista.</Text>
           <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={code} onChangeText={setCode} />
-          <Pressable style={ui.button} onPress={linkVan}><Text style={ui.buttonText}>Vincular</Text></Pressable>
+          <Pressable accessibilityRole="button" style={ui.button} onPress={linkVan}><Text style={ui.buttonText}>Vincular</Text></Pressable>
         </View>
       ) : (
         <View style={ui.card}>
@@ -263,7 +263,7 @@ export default function ChildScreen() {
               {DIRS.map((dir) => {
                 const on = dir === 'to_school' ? !!s?.to_school : !!s?.to_home;
                 return (
-                  <Pressable key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive]} onPress={() => toggleRoutine(wd, dir)}>
+                  <Pressable accessibilityRole="button" key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive]} onPress={() => toggleRoutine(wd, dir)}>
                     <Text style={on ? ui.chipTextActive : ui.chipText}>{dir === 'to_school' ? 'Ida' : 'Volta'}</Text>
                   </Pressable>
                 );
@@ -283,7 +283,7 @@ export default function ChildScreen() {
               const on = attends(schedules, overrides, date, dir);
               const changed = on !== attends(schedules, [], date, dir);
               return (
-                <Pressable key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive, changed && { borderColor: colors.blue, borderWidth: 2 }]}
+                <Pressable accessibilityRole="button" key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive, changed && { borderColor: colors.blue, borderWidth: 2 }]}
                   onPress={() => toggleDay(date, dir)}>
                   <Text style={on ? ui.chipTextActive : ui.chipText}>
                     {dir === 'to_school' ? 'Ida' : 'Volta'}{changed ? (on ? ' (extra)' : ' (não vai)') : ''}
@@ -316,7 +316,7 @@ export default function ChildScreen() {
           <View key={g.guardian_id} style={[ui.row, { alignItems: 'center' }]}>
             <Text style={{ flex: 1 }}>{g.full_name}{g.is_owner ? ' (principal)' : ''}{g.guardian_id === uid ? ' — você' : ''}{g.phone ? ' · ' + g.phone : ''}</Text>
             {!g.is_owner && (isOwner || g.guardian_id === uid) && (
-              <Pressable style={ui.chipSmall} onPress={() => removeGuardian(g.guardian_id, g.full_name)}>
+              <Pressable accessibilityRole="button" style={ui.chipSmall} onPress={() => removeGuardian(g.guardian_id, g.full_name)}>
                 <Text style={ui.chipText}>{g.guardian_id === uid ? 'Sair' : 'Remover'}</Text>
               </Pressable>
             )}
@@ -324,7 +324,7 @@ export default function ChildScreen() {
         ))}
         {isOwner && (
           <>
-            <Pressable style={ui.buttonSecondary} onPress={invite}><Text style={ui.buttonSecondaryText}>Convidar outro responsável</Text></Pressable>
+            <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={invite}><Text style={ui.buttonSecondaryText}>Convidar outro responsável</Text></Pressable>
             {inviteCode && (
               <Text>Código (vale 7 dias, uso único): <Text style={{ fontWeight: '800' }} selectable>{inviteCode}</Text></Text>
             )}
@@ -334,9 +334,9 @@ export default function ChildScreen() {
 
       {isOwner && <Text style={ui.h2}>Gerenciar</Text>}
       {isOwner && student.van_id && (
-        <Pressable style={ui.buttonSecondary} onPress={unlink}><Text style={ui.buttonSecondaryText}>Desvincular da van</Text></Pressable>
+        <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={unlink}><Text style={ui.buttonSecondaryText}>Desvincular da van</Text></Pressable>
       )}
-      {isOwner && <Pressable style={ui.buttonDanger} onPress={removeChild}><Text style={ui.buttonDangerText}>Remover filho</Text></Pressable>}
+      {isOwner && <Pressable accessibilityRole="button" style={ui.buttonDanger} onPress={removeChild}><Text style={ui.buttonDangerText}>Remover filho</Text></Pressable>}
     </ScrollView>
   );
 }

@@ -40,15 +40,15 @@ export function SettingsScreen() {
       <Text style={ui.muted}>{session?.user.email}</Text>
       <TextInput style={ui.input} placeholder="Nome completo" value={name} onChangeText={setName} />
       <TextInput style={ui.input} placeholder="Telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} onSubmitEditing={save} />
-      <Pressable style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
+      <Pressable accessibilityRole="button" style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
         <Text style={ui.buttonText}>Salvar</Text>
       </Pressable>
-      <Pressable style={ui.buttonSecondary} onPress={signOut}><Text style={ui.buttonSecondaryText}>Sair</Text></Pressable>
+      <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={signOut}><Text style={ui.buttonSecondaryText}>Sair</Text></Pressable>
       <Text style={ui.h2}>Privacidade</Text>
       <Text style={ui.muted}>
         A localização da van só existe durante a viagem e é apagada ao finalizá-la. Você pode apagar todos os seus dados a qualquer momento.
       </Text>
-      <Pressable style={ui.buttonDanger} onPress={deleteAccount}><Text style={ui.buttonDangerText}>Excluir minha conta</Text></Pressable>
+      <Pressable accessibilityRole="button" style={ui.buttonDanger} onPress={deleteAccount}><Text style={ui.buttonDangerText}>Excluir minha conta</Text></Pressable>
     </ScrollView>
   );
 }

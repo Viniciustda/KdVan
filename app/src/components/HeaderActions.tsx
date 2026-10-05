@@ -20,10 +20,10 @@ export function HeaderActions({ href, settings }: { href: '/guardian/notificatio
 
   return (
     <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-      <Pressable onPress={() => router.push(href)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? `Avisos, ${unread} não lidos` : "Avisos"} onPress={() => router.push(href)}>
         <Text style={{ fontSize: 18 }}>🔔{unread > 0 ? ` ${unread}` : ''}</Text>
       </Pressable>
-      <Pressable onPress={() => router.push(settings)}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Configurações" onPress={() => router.push(settings)}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>
     </View>
   );
 }

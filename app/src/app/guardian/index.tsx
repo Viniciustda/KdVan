@@ -73,7 +73,7 @@ export default function GuardianHome() {
         const noRoutine = r.schedules.length === 0;
         return (
           <View key={r.student.id} style={ui.card}>
-            <Pressable onPress={() => router.push({ pathname: '/guardian/child/[id]', params: { id: r.student.id } })}>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/guardian/child/[id]', params: { id: r.student.id } })}>
               <Text style={{ fontSize: 18, fontWeight: '700' }}>{r.student.name}</Text>
               <Text style={ui.muted}>{r.student.home_address}</Text>
               {!r.student.van_id && <Text style={{ color: colors.danger }}>Sem van vinculada — toque para vincular</Text>}
@@ -88,13 +88,13 @@ export default function GuardianHome() {
                 </Text>
               );
             })()}
-            <Pressable style={goes ? ui.buttonDanger : ui.button} onPress={() => toggleToday(r)}>
+            <Pressable accessibilityRole="button" style={goes ? ui.buttonDanger : ui.button} onPress={() => toggleToday(r)}>
               <Text style={goes ? ui.buttonDangerText : ui.buttonText}>
                 {goes ? 'Meu filho não vai hoje' : 'Meu filho vai hoje'}
               </Text>
             </Pressable>
             {hasOverride && (
-              <Pressable style={ui.buttonSecondary} onPress={() => resetToday(r)}>
+              <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => resetToday(r)}>
                 <Text style={ui.buttonSecondaryText}>Voltar à rotina</Text>
               </Pressable>
             )}
@@ -105,9 +105,9 @@ export default function GuardianHome() {
         <Text style={ui.h2}>Tenho um código de convite</Text>
         <Text style={ui.muted}>Outro responsável pode compartilhar o acompanhamento de um filho com você.</Text>
         <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={inviteInput} onChangeText={setInviteInput} onSubmitEditing={acceptInvite} />
-        <Pressable style={ui.buttonSecondary} onPress={acceptInvite}><Text style={ui.buttonSecondaryText}>Acompanhar filho</Text></Pressable>
+        <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={acceptInvite}><Text style={ui.buttonSecondaryText}>Acompanhar filho</Text></Pressable>
       </View>
-      <Pressable style={ui.button} onPress={() => router.push('/guardian/add-child')}>
+      <Pressable accessibilityRole="button" style={ui.button} onPress={() => router.push('/guardian/add-child')}>
         <Text style={ui.buttonText}>+ Adicionar filho</Text>
       </Pressable>
     </ScrollView>

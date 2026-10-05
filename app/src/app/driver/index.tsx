@@ -80,7 +80,7 @@ export default function DriverHome() {
         <Text style={ui.title}>Cadastre sua van</Text>
         <TextInput style={ui.input} placeholder="Nome da van (ex.: Van do João)" value={name} onChangeText={setName} />
         <TextInput style={ui.input} placeholder="Placa (opcional)" autoCapitalize="characters" value={plate} onChangeText={setPlate} />
-        <Pressable style={ui.button} onPress={createVan}><Text style={ui.buttonText}>Criar van</Text></Pressable>
+        <Pressable accessibilityRole="button" style={ui.button} onPress={createVan}><Text style={ui.buttonText}>Criar van</Text></Pressable>
       </ScrollView>
     );
   }
@@ -92,7 +92,7 @@ export default function DriverHome() {
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(realToday)}.</Text>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
         {days.map((d, i) => (
-          <Pressable key={d} style={[ui.chipSmall, d === day && ui.chipActive]} onPress={() => setDay(d)}>
+          <Pressable accessibilityRole="button" key={d} style={[ui.chipSmall, d === day && ui.chipActive]} onPress={() => setDay(d)}>
             <Text style={d === day ? ui.chipTextActive : ui.chipText}>{i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d)}</Text>
           </Pressable>
         ))}
@@ -117,7 +117,7 @@ export default function DriverHome() {
             {!isToday ? null : trip?.status === 'completed' ? (
               <Text style={{ color: colors.ok, fontWeight: '600' }}>Viagem concluída ✓</Text>
             ) : (
-              <Pressable style={[ui.button, going.length === 0 && !trip && ui.disabled]} disabled={going.length === 0 && !trip} onPress={() => start(dir)}>
+              <Pressable accessibilityRole="button" style={[ui.button, going.length === 0 && !trip && ui.disabled]} disabled={going.length === 0 && !trip} onPress={() => start(dir)}>
                 <Text style={ui.buttonText}>{trip ? 'Continuar viagem' : 'Iniciar viagem'}</Text>
               </Pressable>
             )}
@@ -136,11 +136,11 @@ export default function DriverHome() {
           <Text style={ui.muted}>Responsável: {r.guardian_name}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
           <View style={ui.row}>
             {r.guardian_phone && (
-              <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => Linking.openURL('tel:' + r.guardian_phone)}>
+              <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => Linking.openURL('tel:' + r.guardian_phone)}>
                 <Text style={ui.buttonSecondaryText}>Ligar</Text>
               </Pressable>
             )}
-            <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => removeStudent(r)}>
+            <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => removeStudent(r)}>
               <Text style={ui.buttonSecondaryText}>Remover da van</Text>
             </Pressable>
           </View>

@@ -65,14 +65,14 @@ export default function AddChild() {
       <Text style={ui.h2}>Dias da semana na van</Text>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
         {weekdayShort.map((l, d) => (
-          <Pressable key={d} style={[ui.chipSmall, days.includes(d) && ui.chipActive]} onPress={() => toggle(d)}>
+          <Pressable accessibilityRole="button" key={d} style={[ui.chipSmall, days.includes(d) && ui.chipActive]} onPress={() => toggle(d)}>
             <Text style={days.includes(d) ? ui.chipTextActive : ui.chipText}>{l}</Text>
           </Pressable>
         ))}
       </View>
       <Text style={ui.h2}>Código de convite da van</Text>
       <TextInput style={ui.input} placeholder="Código do motorista (opcional agora)" autoCapitalize="none" value={code} onChangeText={setCode} onSubmitEditing={save} />
-      <Pressable style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
+      <Pressable accessibilityRole="button" style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
         <Text style={ui.buttonText}>Salvar</Text>
       </Pressable>
     </ScrollView>

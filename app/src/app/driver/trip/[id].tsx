@@ -241,10 +241,10 @@ export default function TripScreen() {
       {gpsError && <Text style={ui.muted}>{gpsError}</Text>}
 
       <View style={ui.row}>
-        <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => setReplanTick((n) => n + 1)}>
+        <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => setReplanTick((n) => n + 1)}>
           <Text style={ui.buttonSecondaryText}>Recalcular rota</Text>
         </Pressable>
-        <Pressable style={[ui.buttonSecondary, { flex: 1 }, simulating && { borderColor: colors.blue }]} onPress={() => setSimulating((v) => !v)}>
+        <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }, simulating && { borderColor: colors.blue }]} onPress={() => setSimulating((v) => !v)}>
           <Text style={ui.buttonSecondaryText}>{simulating ? 'Parar simulação' : 'Simular GPS'}</Text>
         </Pressable>
       </View>
@@ -252,7 +252,7 @@ export default function TripScreen() {
       <Text style={ui.h2}>Avisar os pais</Text>
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
         {['Atraso de 10 minutos', 'Atraso de 20 minutos', 'Trânsito intenso, chegaremos atrasados'].map((m) => (
-          <Pressable key={m} style={ui.chipSmall} onPress={() => sendNotice(m)}>
+          <Pressable accessibilityRole="button" key={m} style={ui.chipSmall} onPress={() => sendNotice(m)}>
             <Text style={ui.chipText}>{m}</Text>
           </Pressable>
         ))}
@@ -268,17 +268,17 @@ export default function TripScreen() {
               <Text>{s.students.name} <Text style={ui.muted}>· previsto {formatTime(s.eta)}</Text></Text>
               {g.place.kind === 'home' && <Text style={ui.muted}>{s.students.home_address}</Text>}
               <View style={ui.row}>
-                <Pressable style={[ui.button, { flex: 2 }]} onPress={() => mark([s], 'picked_up')}>
+                <Pressable accessibilityRole="button" style={[ui.button, { flex: 2 }]} onPress={() => mark([s], 'picked_up')}>
                   <Text style={ui.buttonText}>Embarcou</Text>
                 </Pressable>
-                <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => mark([s], 'skipped')}>
+                <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => mark([s], 'skipped')}>
                   <Text style={ui.buttonSecondaryText}>Pular</Text>
                 </Pressable>
               </View>
             </View>
           ))}
           {g.stops.length > 1 && (
-            <Pressable style={ui.buttonSecondary} onPress={() => mark(g.stops, 'picked_up')}>
+            <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => mark(g.stops, 'picked_up')}>
               <Text style={ui.buttonSecondaryText}>Todos embarcaram</Text>
             </Pressable>
           )}
@@ -298,14 +298,14 @@ export default function TripScreen() {
                   {s.students.name} <Text style={ui.muted}>· chegada {formatTime(s.dropoff_eta)}{s.status === 'pending' ? ' · ainda não embarcou' : ''}</Text>
                 </Text>
                 {s.status === 'picked_up' && (
-                  <Pressable style={[ui.button, { paddingVertical: 10 }]} onPress={() => mark([s], 'dropped_off')}>
+                  <Pressable accessibilityRole="button" style={[ui.button, { paddingVertical: 10 }]} onPress={() => mark([s], 'dropped_off')}>
                     <Text style={ui.buttonText}>Entregue</Text>
                   </Pressable>
                 )}
               </View>
             ))}
             {aboard.length > 1 && (
-              <Pressable style={ui.buttonSecondary} onPress={() => mark(aboard, 'dropped_off')}>
+              <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => mark(aboard, 'dropped_off')}>
                 <Text style={ui.buttonSecondaryText}>Entregar todos a bordo</Text>
               </Pressable>
             )}
@@ -321,7 +321,7 @@ export default function TripScreen() {
       ))}
 
       {trip.status === 'in_progress' && (
-        <Pressable style={ui.button} onPress={finish}>
+        <Pressable accessibilityRole="button" style={ui.button} onPress={finish}>
           <Text style={ui.buttonText}>Finalizar viagem</Text>
         </Pressable>
       )}
