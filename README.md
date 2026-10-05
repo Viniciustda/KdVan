@@ -18,7 +18,7 @@ App para o transporte escolar por van: o pai acompanha o filho em tempo real e a
 - Lista de alunos da van (vinculados por código de convite).
 - Ao iniciar a viagem, a rota é calculada só com os alunos que vão no dia.
 - Se um pai cancela durante a viagem, a parada some e a rota é recalculada.
-- Marca embarque e desembarque; o GPS é enviado em segundo plano.
+- Marca embarque e desembarque; o GPS é enviado enquanto o app está aberto (segundo plano: pendente).
 
 ## Modelo de dados
 Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A presença do dia é calculada assim: `schedules` (rotina semanal) + `schedule_overrides` (exceções por data). A viagem gera `trip_stops` a partir disso.
@@ -35,5 +35,10 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 
 ## Rodando
 ```bash
-cd app && npm install && npx expo start
+cd app && npm install && cp .env.example .env  # preencha as chaves do Supabase
+npx expo start
 ```
+
+Migrations: `supabase link --project-ref <ref> && supabase db push`.
+
+Sem GPS (ex.: no navegador), use o botão **Simular GPS** na tela da viagem.
