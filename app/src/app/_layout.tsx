@@ -4,6 +4,7 @@ import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { registerPush } from '../lib/push';
+import { OfflineBanner } from '../components/OfflineBanner';
 import '../lib/tracking';
 
 function Gate() {
@@ -35,6 +36,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="auto" />
+      <OfflineBanner />
       <Gate />
     </AuthProvider>
   );

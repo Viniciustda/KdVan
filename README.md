@@ -44,6 +44,8 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
+Regras de acesso do banco (21 verificações, revertidas no fim): `supabase db query --linked -f supabase/tests/rls.sql`.
+
 `cd app && npm test` (regra de presença e planejamento de rota).
 
 ## Rodando

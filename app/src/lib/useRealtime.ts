@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
+import { onReconnect } from './network';
 
 type Spec = { table: string; filter?: string };
 
@@ -17,6 +18,7 @@ export function useRealtime(name: string, specs: Spec[], onChange: (table: strin
         (p) => cb.current(s.table, p));
     }
     ch.subscribe();
-    return () => { supabase.removeChannel(ch); };
+    const off = onReconnect(() => cb.current('__reconnect__', null));
+    return () => { off(); supabase.removeChannel(ch); };
   }, [name, key, enabled]);
 }

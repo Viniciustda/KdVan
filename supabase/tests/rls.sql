@@ -1,0 +1,124 @@
+-- Testes das regras de acesso. Roda numa transação e reverte tudo no fim.
+-- Uso: supabase db query --linked -f supabase/tests/rls.sql
+-- Saída: uma linha por teste (ok = true/false). Qualquer false é falha.
+begin;
+
+create temp table results (name text, ok boolean);
+grant all on results to authenticated, anon;
+
+-- cria dois usuários "de fora": outro responsável e outro motorista
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000b001', 'outsider.guardian@example.com', '{"role":"guardian","full_name":"Outro Pai"}'),
+  ('00000000-0000-0000-0000-00000000d001', 'outsider.driver@example.com',   '{"role":"driver","full_name":"Outro Motorista"}');
+
+insert into vans (id, driver_id, name) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001', 'Van de fora');
+
+-- dados "da vítima": usa o pai/motorista/aluno reais já existentes
+create temp table ctx as
+  select s.id as student_id, s.guardian_id as g_id, v.driver_id as d_id, v.id as van_id
+    from students s join vans v on v.id = s.van_id order by s.name limit 1;
+grant select on ctx to authenticated, anon;
+
+create or replace function pg_temp.as_user(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+create or replace function pg_temp.check(p_name text, p_ok boolean) returns void language plpgsql as $$
+begin
+  reset role;
+  insert into results values (p_name, p_ok);
+end $$;
+
+do $$
+declare
+  c record; n int; failed boolean;
+  outg constant uuid := '00000000-0000-0000-0000-00000000b001';
+  outd constant uuid := '00000000-0000-0000-0000-00000000d001';
+begin
+  select * into c from ctx;
+
+  -- 1. responsável de fora não vê alunos / rotina / avisos do outro
+  perform pg_temp.as_user(outg);
+  select count(*) into n from students;                     perform pg_temp.check('outro pai não vê alunos', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from schedules;                    perform pg_temp.check('outro pai não vê rotinas', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from notifications;                perform pg_temp.check('outro pai não vê avisos alheios', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from trips;                        perform pg_temp.check('outro pai não vê viagens', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from van_locations;                perform pg_temp.check('outro pai não vê posição de van', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from vans where id = c.van_id;     perform pg_temp.check('outro pai não vê a van alheia', n = 0);
+  perform pg_temp.as_user(outg);
+  select count(*) into n from profiles where id in (c.g_id, c.d_id); perform pg_temp.check('outro pai não vê perfis alheios', n = 0);
+
+  -- 2. não consegue alterar presença do filho alheio
+  perform pg_temp.as_user(outg);
+  failed := false;
+  begin
+    insert into schedule_overrides (student_id, date, direction, attending, created_by)
+    values (c.student_id, current_date + 30, 'to_school', false, outg);
+  exception when others then failed := true; end;
+  perform pg_temp.check('outro pai não cria exceção para filho alheio', failed);
+
+  -- 3. não consegue vincular filho alheio nem usar RPCs internas
+  perform pg_temp.as_user(outg);
+  failed := false;
+  begin perform link_student_to_van(c.student_id, 'xxxxxxxx'); exception when others then failed := true; end;
+  perform pg_temp.check('vincular com código inválido falha', failed);
+  perform pg_temp.as_user(outg);
+  failed := false;
+  begin perform send_notification(c.g_id, 'x', 'y'); exception when others then failed := true; end;
+  perform pg_temp.check('usuário não pode chamar send_notification', failed);
+  perform pg_temp.as_user(outg);
+  failed := false;
+  begin perform start_trip(c.van_id, current_date, 'to_school'); exception when others then failed := true; end;
+  perform pg_temp.check('pai não inicia viagem', failed);
+
+  -- 4. motorista de fora não vê alunos nem roster da van alheia
+  perform pg_temp.as_user(outd);
+  select count(*) into n from students;                     perform pg_temp.check('outro motorista não vê alunos alheios', n = 0);
+  perform pg_temp.as_user(outd);
+  failed := false;
+  begin perform roster_for(c.van_id, current_date); exception when others then failed := true; end;
+  perform pg_temp.check('outro motorista não lê roster alheio', failed);
+  perform pg_temp.as_user(outd);
+  failed := false;
+  begin perform start_trip(c.van_id, current_date, 'to_home'); exception when others then failed := true; end;
+  perform pg_temp.check('outro motorista não inicia viagem alheia', failed);
+  perform pg_temp.as_user(outd);
+  failed := false;
+  begin update van_locations set lat = 0 where van_id = c.van_id; get diagnostics n = row_count; failed := n = 0; exception when others then failed := true; end;
+  perform pg_temp.check('outro motorista não altera posição alheia', failed);
+
+  -- 5. os donos continuam enxergando o que é deles
+  perform pg_temp.as_user(c.g_id);
+  select count(*) into n from students where id = c.student_id; perform pg_temp.check('pai vê o próprio filho', n = 1);
+  perform pg_temp.as_user(c.d_id);
+  select count(*) into n from students where id = c.student_id; perform pg_temp.check('motorista vê aluno da sua van', n = 1);
+  perform pg_temp.as_user(c.g_id);
+  select count(*) into n from profiles where id = c.d_id;       perform pg_temp.check('pai vê o motorista da van do filho', n = 1);
+
+  -- 6. posição só aparece com viagem em andamento
+  reset role;
+  update trips set status = 'completed' where van_id = c.van_id;
+  perform pg_temp.as_user(c.g_id);
+  select count(*) into n from van_locations where van_id = c.van_id; perform pg_temp.check('pai não vê van sem viagem em andamento', n = 0);
+  reset role;
+  insert into trips (van_id, date, direction, status) values (c.van_id, current_date + 1, 'to_school', 'in_progress');
+  perform pg_temp.as_user(c.g_id);
+  select count(*) into n from van_locations where van_id = c.van_id; perform pg_temp.check('pai vê a van com viagem em andamento', n = 1);
+
+  -- 7. anônimo não vê nada
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  execute 'set local role anon';
+  select count(*) into n from students;                     perform pg_temp.check('anônimo não vê alunos', n = 0);
+end $$;
+
+reset role;
+select name, ok from results order by ok, name;
+rollback;

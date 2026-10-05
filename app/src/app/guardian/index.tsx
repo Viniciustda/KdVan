@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
+import { onReconnect } from '../../lib/network';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
@@ -34,6 +35,7 @@ export default function GuardianHome() {
   }, [day]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useEffect(() => onReconnect(load), [load]);
 
   async function toggleToday(r: Row) {
     const going = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');

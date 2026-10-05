@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
+import { onReconnect } from '../../lib/network';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
@@ -40,6 +41,7 @@ export default function DriverHome() {
   }, [session, day]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  useEffect(() => onReconnect(load), [load]);
   useRealtime('driver-home', van ? [
     { table: 'schedule_overrides' }, { table: 'students', filter: `van_id=eq.${van.id}` },
   ] : [], () => load(), !!van);

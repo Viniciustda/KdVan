@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { onReconnect } from '../../../lib/network';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../../lib/auth';
@@ -92,6 +93,7 @@ export default function ChildScreen() {
   }, [id, day, days]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => onReconnect(load), [load]);
 
   useRealtime(`child-${id}`, student?.van_id ? [
     { table: 'trips', filter: `van_id=eq.${student.van_id}` },

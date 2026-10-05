@@ -1,3 +1,4 @@
+import { netFetch } from './network';
 import type { LatLng } from './types';
 
 export type PlannedRoute = {
@@ -21,7 +22,7 @@ export async function planRoute(start: LatLng, stops: LatLng[], end?: LatLng): P
   const coords = pts.map((p) => `${p.lng},${p.lat}`).join(';');
   const dest = end ? 'last' : 'any';
   const url = `${OSRM}/trip/v1/driving/${coords}?roundtrip=false&source=first&destination=${dest}&geometries=geojson&overview=full&steps=false`;
-  const res = await fetch(url);
+  const res = await netFetch(url);
   const json = await res.json();
   if (json.code !== 'Ok') throw new Error(json.message ?? 'Não foi possível calcular a rota');
 
@@ -45,7 +46,7 @@ export async function planRoute(start: LatLng, stops: LatLng[], end?: LatLng): P
 export async function routeInOrder(start: LatLng, stops: LatLng[]): Promise<PlannedRoute> {
   if (stops.length === 0) return { order: [], etaSeconds: [], geometry: [], totalSeconds: 0 };
   const coords = [start, ...stops].map((p) => `${p.lng},${p.lat}`).join(';');
-  const res = await fetch(`${OSRM}/route/v1/driving/${coords}?geometries=geojson&overview=full&steps=false`);
+  const res = await netFetch(`${OSRM}/route/v1/driving/${coords}?geometries=geojson&overview=full&steps=false`);
   const json = await res.json();
   if (json.code !== 'Ok') throw new Error(json.message ?? 'Não foi possível calcular a rota');
   const legs = json.routes[0].legs as { duration: number }[];

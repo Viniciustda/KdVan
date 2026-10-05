@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onReconnect } from '../../../lib/network';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
@@ -81,6 +82,7 @@ export default function TripScreen() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => onReconnect(load), [load]);
   useRealtime(`trip-${id}`, [{ table: 'trip_stops', filter: `trip_id=eq.${id}` }], () => load());
 
   const toSchool = trip?.direction === 'to_school';
