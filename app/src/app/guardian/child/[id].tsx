@@ -6,7 +6,7 @@ import { useAuth } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
 import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
-import { addDays, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
+import { addDays, etaText, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
 import { AddressPicker } from '../../../components/AddressPicker';
 import type { GeoResult } from '../../../lib/geocode';
@@ -21,13 +21,13 @@ function statusText(trip: Trip, stop: TripStop | undefined): { text: string; col
   if (stop.status === 'skipped') return { text: 'Seu filho não vai nesta viagem', color: colors.muted };
   const toSchool = trip.direction === 'to_school';
   if (stop.status === 'pending') {
-    const eta = stop.eta ? ` · previsto para ${formatTime(stop.eta)}` : '';
+    const eta = stop.eta ? ` · previsto ${etaText(stop.eta)}` : '';
     return toSchool
       ? { text: `Van a caminho da sua casa${eta}`, color: colors.blue }
       : { text: `Aguardando a van na escola${eta}`, color: colors.blue };
   }
   if (stop.status === 'picked_up') {
-    const eta = stop.dropoff_eta ? ` · chegada prevista ${formatTime(stop.dropoff_eta)}` : '';
+    const eta = stop.dropoff_eta ? ` · chegada prevista ${etaText(stop.dropoff_eta)}` : '';
     return toSchool
       ? { text: `Seu filho foi buscado às ${formatTime(stop.completed_at)} e está a caminho da escola${eta}`, color: colors.ok }
       : { text: `Seu filho saiu da escola às ${formatTime(stop.completed_at)} e está a caminho de casa${eta}`, color: colors.ok };

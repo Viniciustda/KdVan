@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLatest } from '../../../lib/useLatest';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { supabase } from '../../../lib/supabase';
@@ -233,6 +233,11 @@ export default function TripScreen() {
     load();
   }
 
+  /** Abre o app de mapas do aparelho com a parada como destino (Google Maps abre no Apple Maps/Waze se preferido). */
+  function navigateTo(p: Place) {
+    Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`);
+  }
+
   async function sendNotice(message: string) {
     const { data, error } = await supabase.rpc('notify_trip_guardians', { p_trip: id, p_message: message });
     if (error) return notify('Erro', error.message);
@@ -288,6 +293,11 @@ export default function TripScreen() {
       {pickupGroups.map((g, gi) => (
         <View key={g.place.key} style={ui.card}>
           <Text style={{ fontWeight: '700' }}>{gi + 1}. {g.place.kind === 'school' ? '🏫 ' : '🏠 '}{g.place.label}</Text>
+          {gi === 0 && (
+            <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => navigateTo(g.place)}>
+              <Text style={ui.buttonSecondaryText}>🧭 Navegar até aqui</Text>
+            </Pressable>
+          )}
           {g.stops.map((s) => (
             <View key={s.id} style={{ gap: 6 }}>
               <Text>{s.students.name} <Text style={ui.muted}>· previsto {formatTime(s.eta)}</Text></Text>
@@ -317,6 +327,11 @@ export default function TripScreen() {
         return (
           <View key={g.place.key} style={ui.card}>
             <Text style={{ fontWeight: '700' }}>{gi + 1}. {g.place.kind === 'school' ? '🏫 ' : '🏠 '}{g.place.label}</Text>
+            {gi === 0 && pending.length === 0 && (
+              <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => navigateTo(g.place)}>
+                <Text style={ui.buttonSecondaryText}>🧭 Navegar até aqui</Text>
+              </Pressable>
+            )}
             {g.stops.map((s) => (
               <View key={s.id} style={[ui.row, { alignItems: 'center' }]}>
                 <Text style={{ flex: 1 }}>

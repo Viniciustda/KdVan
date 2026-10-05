@@ -28,3 +28,13 @@ export function formatTime(iso: string | null): string {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+
+/** "em ~8 min (18:34)" para horários futuros próximos; só o horário nos demais casos. */
+export function etaText(iso: string | null, now: number = Date.now()): string {
+  if (!iso) return '';
+  const mins = Math.round((new Date(iso).getTime() - now) / 60000);
+  const clock = formatTime(iso);
+  if (mins <= 0) return `agora (${clock})`;
+  if (mins < 60) return `em ~${mins} min (${clock})`;
+  return clock;
+}
