@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native
 import { Slot, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { registerPush } from '../lib/push';
 import { consumeRecoveryUrl } from '../lib/recovery';
@@ -20,6 +21,17 @@ function Gate() {
   const group = segments[0] as string | undefined;
   const open = !!group && OPEN_ROUTES.includes(group);
   const incomingUrl = Linking.useURL();
+
+  // toque numa notificação push: abre o filho (responsável) ou a lista de avisos (motorista)
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
+      const sid = resp.notification.request.content.data?.student_id as string | undefined;
+      if (profile?.role === 'guardian' && sid) router.push({ pathname: '/guardian/child/[id]', params: { id: sid } });
+      else if (profile?.role === 'driver') router.push('/driver/notifications');
+    });
+    return () => sub.remove();
+  }, [profile?.role, router]);
 
   // link de recuperação de senha (web: endereço da página; celular: link profundo)
   useEffect(() => {
