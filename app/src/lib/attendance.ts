@@ -2,7 +2,11 @@ import { supabase } from './supabase';
 import { parseDate } from './dates';
 import type { Direction, Schedule } from './types';
 
-export type Override = { student_id: string; date: string; direction: Direction; attending: boolean };
+export type Override = {
+  student_id: string; date: string; direction: Direction; attending: boolean;
+  alt_label?: string | null; alt_lat?: number | null; alt_lng?: number | null;
+};
+export type AltPlace = { label: string; lat: number; lng: number };
 
 /** Mesma regra do banco: exceção do dia vence a rotina semanal. */
 export function attends(schedules: Schedule[], overrides: Override[], date: string, dir: Direction): boolean {
@@ -26,4 +30,22 @@ export async function clearOverride(studentId: string, date: string, dir: Direct
   const { error } = await supabase.from('schedule_overrides').delete()
     .eq('student_id', studentId).eq('date', date).eq('direction', dir);
   if (error) throw error;
+}
+
+/** Define (ou limpa, com null) o local alternativo do dia, nos dois sentidos. Mantém a presença atual de cada sentido. */
+export async function setAltPlace(
+  studentId: string, date: string, place: AltPlace | null, attendingNow: Record<Direction, boolean>, routine: Record<Direction, boolean>, userId: string,
+) {
+  for (const dir of ['to_school', 'to_home'] as Direction[]) {
+    const alt = place ? { alt_label: place.label, alt_lat: place.lat, alt_lng: place.lng } : { alt_label: null, alt_lat: null, alt_lng: null };
+    if (!place && attendingNow[dir] === routine[dir]) {
+      await clearOverride(studentId, date, dir); // sem exceção nenhuma: volta ao padrão
+    } else {
+      const { error } = await supabase.from('schedule_overrides').upsert(
+        { student_id: studentId, date, direction: dir, attending: attendingNow[dir], created_by: userId, ...alt },
+        { onConflict: 'student_id,date,direction' },
+      );
+      if (error) throw error;
+    }
+  }
 }

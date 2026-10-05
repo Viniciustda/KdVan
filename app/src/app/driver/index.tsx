@@ -22,6 +22,9 @@ export default function DriverHome() {
   const [loaded, setLoaded] = useState(false);
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [closures, setClosures] = useState<Record<string, string | null>>({});
+  const [reason, setReason] = useState('');
+  const isClosed = day in closures;
   const [history, setHistory] = useState<Trip[]>([]);
 
   const [name, setName] = useState('');
@@ -31,6 +34,8 @@ export default function DriverHome() {
     const { data: v } = await supabase.from('vans').select('*').eq('driver_id', session!.user.id).maybeSingle();
     setVan((v as Van | null) ?? null);
     if (v) {
+      supabase.from('van_closures').select('date, reason').eq('van_id', v.id).gte('date', realToday)
+        .then(({ data }) => setClosures(Object.fromEntries((data ?? []).map((c) => [c.date as string, (c.reason as string | null) ?? null]))));
       const [{ data: r }, { data: t }, { data: h }] = await Promise.all([
         supabase.rpc('roster_for', { p_van: v.id, p_date: day }),
         supabase.from('trips').select('*').eq('van_id', v.id).eq('date', day),
@@ -41,12 +46,13 @@ export default function DriverHome() {
       setTrips((t ?? []) as Trip[]);
     }
     setLoaded(true);
-  }, [session, day]);
+  }, [session, day, realToday]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => onReconnect(load), [load]);
   useRealtime('driver-home', van ? [
     { table: 'schedule_overrides' }, { table: 'students', filter: `van_id=eq.${van.id}` },
+    { table: 'van_closures', filter: `van_id=eq.${van.id}` },
   ] : [], () => load(), !!van);
 
   async function createVan() {
@@ -64,6 +70,20 @@ export default function DriverHome() {
       if (error) return notify('Erro', error.message);
       load();
     });
+  }
+
+  function closeDay() {
+    confirmAction('Dia sem transporte', 'Todos os responsáveis serão avisados de que não haverá transporte em ' + formatDay(day) + '.', async () => {
+      const { data, error } = await supabase.rpc('set_van_closure', { p_van: van!.id, p_date: day, p_closed: true, p_reason: reason });
+      if (error) return notify('Erro', error.message);
+      setReason(''); notify('Dia cancelado', data + ' responsável(is) avisado(s).'); load();
+    });
+  }
+
+  async function reopenDay() {
+    const { error } = await supabase.rpc('set_van_closure', { p_van: van!.id, p_date: day, p_closed: false });
+    if (error) return notify('Erro', error.message);
+    load();
   }
 
   async function start(dir: Direction) {
@@ -93,10 +113,25 @@ export default function DriverHome() {
       <View style={[ui.row, { flexWrap: 'wrap' }]}>
         {days.map((d, i) => (
           <Pressable accessibilityRole="button" key={d} style={[ui.chipSmall, d === day && ui.chipActive]} onPress={() => setDay(d)}>
-            <Text style={d === day ? ui.chipTextActive : ui.chipText}>{i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d)}</Text>
+            <Text style={d === day ? ui.chipTextActive : ui.chipText}>{d in closures ? '🚫 ' : ''}{i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d)}</Text>
           </Pressable>
         ))}
       </View>
+      {isClosed ? (
+        <View style={ui.card}>
+          <Text style={{ color: colors.danger, fontWeight: '700' }}>🚫 Sem transporte em {formatDay(day)}{closures[day] ? ': ' + closures[day] : ''}</Text>
+          <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={reopenDay}>
+            <Text style={ui.buttonSecondaryText}>Reabrir este dia</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={ui.card}>
+          <TextInput style={ui.input} placeholder="Motivo (opcional): feriado, van na oficina…" value={reason} onChangeText={setReason} />
+          <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={closeDay}>
+            <Text style={ui.buttonSecondaryText}>Marcar {isToday ? 'hoje' : formatDay(day)} como sem transporte</Text>
+          </Pressable>
+        </View>
+      )}
       {!isToday && <Text style={ui.muted}>Planejamento de {formatDay(day)}: só visualização. A viagem só pode ser iniciada no próprio dia.</Text>}
       <View style={ui.card}>
         <Text style={{ fontSize: 18, fontWeight: '700' }}>{van.name}{van.plate ? ` · ${van.plate}` : ''}</Text>
@@ -114,7 +149,7 @@ export default function DriverHome() {
             {going.map((r) => (
               <Text key={r.student_id}>• {r.name} <Text style={ui.muted}>— {r.home_address.split(',').slice(0, 2).join(',')}</Text></Text>
             ))}
-            {!isToday ? null : trip?.status === 'completed' ? (
+            {!isToday || isClosed ? null : trip?.status === 'completed' ? (
               <Text style={{ color: colors.ok, fontWeight: '600' }}>Viagem concluída ✓</Text>
             ) : (
               <Pressable accessibilityRole="button" style={[ui.button, going.length === 0 && !trip && ui.disabled]} disabled={going.length === 0 && !trip} onPress={() => start(dir)}>

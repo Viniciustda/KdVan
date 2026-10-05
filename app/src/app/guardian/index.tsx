@@ -10,7 +10,7 @@ import { formatDay, today } from '../../lib/dates';
 import { notify, ui, colors } from '../../lib/ui';
 import type { Schedule, Student } from '../../lib/types';
 
-type Row = { student: Student; schedules: Schedule[]; overrides: Override[] };
+type Row = { student: Student; schedules: Schedule[]; overrides: Override[]; closed: boolean };
 
 export default function GuardianHome() {
   const { profile, session } = useAuth();
@@ -29,7 +29,11 @@ export default function GuardianHome() {
           supabase.from('schedule_overrides').select('*').in('student_id', ids).eq('date', day),
         ])
       : [{ data: [] }, { data: [] }];
+    const vanIds = [...new Set((students ?? []).map((s) => s.van_id).filter(Boolean))] as string[];
+    const { data: cl } = vanIds.length ? await supabase.from('van_closures').select('van_id').in('van_id', vanIds).eq('date', day) : { data: [] };
+    const closedVans = new Set((cl ?? []).map((c) => c.van_id as string));
     setRows((students ?? []).map((s) => ({
+      closed: !!s.van_id && closedVans.has(s.van_id),
       student: s as Student,
       schedules: ((sch ?? []) as Schedule[]).filter((x) => x.student_id === s.id),
       overrides: ((ovr ?? []) as Override[]).filter((x) => x.student_id === s.id),
@@ -38,7 +42,7 @@ export default function GuardianHome() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // outro responsável pode mudar a presença: acompanha em tempo real
-  useRealtime('guardian-home', [{ table: 'schedule_overrides' }, { table: 'students' }], () => load());
+  useRealtime('guardian-home', [{ table: 'schedule_overrides' }, { table: 'students' }, { table: 'van_closures' }], () => load());
   useEffect(() => onReconnect(load), [load]);
 
   async function toggleToday(r: Row) {
@@ -91,6 +95,7 @@ export default function GuardianHome() {
             {(() => {
               const ida = attends(r.schedules, r.overrides, day, 'to_school');
               const volta = attends(r.schedules, r.overrides, day, 'to_home');
+              if (r.closed) return <Text style={{ color: colors.danger, fontWeight: '600' }}>🚫 Hoje não há transporte</Text>;
               if (noRoutine && !hasOverride) return <Text style={ui.muted}>Hoje: sem rotina</Text>;
               return (
                 <Text style={{ color: goes ? colors.ok : colors.danger, fontWeight: '600' }}>

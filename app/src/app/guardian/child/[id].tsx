@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
-import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
+import { attends, clearOverride, setAltPlace, setAttendance, type Override } from '../../../lib/attendance';
 import { addDays, etaText, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
 import { AddressPicker } from '../../../components/AddressPicker';
@@ -59,6 +59,9 @@ export default function ChildScreen() {
   const [times, setTimes] = useState({ start: '', end: '' });
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Override[]>([]);
+  const [closures, setClosures] = useState<Record<string, string | null>>({});
+  const [altDate, setAltDate] = useState<string | null>(null);
+  const [altPick, setAltPick] = useState<GeoResult | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [stops, setStops] = useState<TripStop[]>([]);
   const [loc, setLoc] = useState<VanLocation | null>(null);
@@ -91,6 +94,8 @@ export default function ChildScreen() {
     setSchedules((sch ?? []) as Schedule[]);
     setOverrides((ovr ?? []) as Override[]);
     if (st.van_id) {
+      supabase.from('van_closures').select('date, reason').eq('van_id', st.van_id).gte('date', days[0]).lte('date', days[13])
+        .then(({ data }) => setClosures(Object.fromEntries((data ?? []).map((c) => [c.date as string, (c.reason as string | null) ?? null]))));
       const [{ data: v }, { data: tr }, { data: l }] = await Promise.all([
         supabase.from('vans').select('*').eq('id', st.van_id).single(),
         supabase.from('trips').select('*').eq('van_id', st.van_id).eq('date', day),
@@ -114,6 +119,7 @@ export default function ChildScreen() {
     { table: 'trips', filter: `van_id=eq.${student.van_id}` },
     { table: 'trip_stops', filter: `student_id=eq.${id}` },
     { table: 'van_locations', filter: `van_id=eq.${student.van_id}` },
+    { table: 'van_closures', filter: `van_id=eq.${student.van_id}` },
   ] : [], (table, p) => {
     if (table === 'van_locations' && p.new) setLoc(p.new as VanLocation);
     else load();
@@ -195,11 +201,21 @@ export default function ChildScreen() {
     load();
   }
 
+  async function saveAlt(date: string, place: GeoResult | null) {
+    try {
+      const now = { to_school: attends(schedules, overrides, date, 'to_school'), to_home: attends(schedules, overrides, date, 'to_home') };
+      const routine = { to_school: attends(schedules, [], date, 'to_school'), to_home: attends(schedules, [], date, 'to_home') };
+      await setAltPlace(id, date, place ? { label: place.label, lat: place.lat, lng: place.lng } : null, now, routine, uid);
+      setAltDate(null); setAltPick(null); load();
+    } catch (e) { notify('Erro', (e as Error).message); }
+  }
+
   async function toggleDay(date: string, dir: Direction) {
     const now = attends(schedules, overrides, date, dir);
     const routine = attends(schedules, [], date, dir);
     try {
-      if (!now === routine) await clearOverride(id, date, dir);
+      const hasAlt = overrides.some((o) => o.date === date && o.direction === dir && o.alt_lat != null);
+      if (!now === routine && !hasAlt) await clearOverride(id, date, dir);
       else await setAttendance(id, date, dir, !now, uid);
       load();
     } catch (e) { notify('Erro', (e as Error).message); }
@@ -268,6 +284,7 @@ export default function ChildScreen() {
         <View style={ui.card}>
           <Text style={ui.h2}>Hoje · {formatDay(day)}</Text>
           <Text style={ui.muted}>Van: {van?.name ?? '…'}</Text>
+          {day in closures && <Text style={{ color: colors.danger, fontWeight: '700' }}>🚫 Hoje não há transporte{closures[day] ? `: ${closures[day]}` : ''}</Text>}
           {shownTrip ? (
             <>
               <Text style={ui.muted}>{directionLabel[shownTrip.direction]} · {shownTrip.status === 'in_progress' ? 'em andamento' : 'concluída'}</Text>
@@ -308,25 +325,59 @@ export default function ChildScreen() {
       </View>
 
       <Text style={ui.h2}>Próximos dias</Text>
-      <Text style={ui.muted}>Toque para avisar que não vai, ou para adicionar um dia extra (ex.: evento escolar).</Text>
+      <Text style={ui.muted}>Toque em Ida/Volta para avisar que não vai ou adicionar um dia extra (ex.: evento escolar). Use 📍 para um local diferente no dia.</Text>
       <View style={ui.card}>
-        {days.map((date) => (
-          <View key={date} style={[ui.row, { alignItems: 'center' }]}>
-            <Text style={{ width: 90, fontWeight: date === day ? '700' : '400' }}>{formatDay(date)}</Text>
-            {DIRS.map((dir) => {
-              const on = attends(schedules, overrides, date, dir);
-              const changed = on !== attends(schedules, [], date, dir);
-              return (
-                <Pressable accessibilityRole="button" key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive, changed && { borderColor: colors.blue, borderWidth: 2 }]}
-                  onPress={() => toggleDay(date, dir)}>
-                  <Text style={on ? ui.chipTextActive : ui.chipText}>
-                    {dir === 'to_school' ? 'Ida' : 'Volta'}{changed ? (on ? ' (extra)' : ' (não vai)') : ''}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+        {days.map((date) => {
+          const closed = date in closures;
+          const alt = overrides.find((o) => o.date === date && o.alt_lat != null);
+          return (
+            <View key={date} style={{ gap: 6 }}>
+              <View style={[ui.row, { alignItems: 'center' }]}>
+                <Text style={{ width: 90, fontWeight: date === day ? '700' : '400' }}>{formatDay(date)}</Text>
+                {closed ? (
+                  <Text style={{ flex: 1, color: colors.danger, fontWeight: '600' }}>🚫 Sem transporte{closures[date] ? `: ${closures[date]}` : ''}</Text>
+                ) : (
+                  <>
+                    {DIRS.map((dir) => {
+                      const on = attends(schedules, overrides, date, dir);
+                      const changed = on !== attends(schedules, [], date, dir);
+                      return (
+                        <Pressable accessibilityRole="button" key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive, changed && { borderColor: colors.blue, borderWidth: 2 }]}
+                          onPress={() => toggleDay(date, dir)}>
+                          <Text style={on ? ui.chipTextActive : ui.chipText}>
+                            {dir === 'to_school' ? 'Ida' : 'Volta'}{changed ? (on ? ' (extra)' : ' (não vai)') : ''}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                    <Pressable accessibilityRole="button" accessibilityLabel="Local diferente neste dia" style={[ui.chipSmall, alt && { borderColor: colors.blue, borderWidth: 2 }]}
+                      onPress={() => { setAltPick(null); setAltDate(altDate === date ? null : date); }}>
+                      <Text>📍</Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+              {alt && !closed && <Text style={ui.muted}>📍 Neste dia: {alt.alt_label}</Text>}
+              {altDate === date && !closed && (
+                <View style={[ui.card, { backgroundColor: '#f9fafb' }]}>
+                  <Text style={{ fontWeight: '600' }}>Local diferente em {formatDay(date)}</Text>
+                  <Text style={ui.muted}>A van busca e entrega neste local em vez de em casa (ex.: casa dos avós).</Text>
+                  <AddressPicker placeholder="Endereço neste dia" value={altPick} onChange={setAltPick} />
+                  {altPick && (
+                    <Pressable accessibilityRole="button" style={ui.button} onPress={() => saveAlt(date, altPick)}>
+                      <Text style={ui.buttonText}>Usar este local</Text>
+                    </Pressable>
+                  )}
+                  {alt && (
+                    <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => saveAlt(date, null)}>
+                      <Text style={ui.buttonSecondaryText}>Voltar ao endereço de casa</Text>
+                    </Pressable>
+                  )}
+                </View>
+              )}
+            </View>
+          );
+        })}
       </View>
       {history.length > 0 && (
         <>

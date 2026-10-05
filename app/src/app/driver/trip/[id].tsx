@@ -29,6 +29,10 @@ const round = (n: number) => n.toFixed(4);
 
 function homePlace(s: Stop): Place {
   const st = s.students;
+  if (s.alt_lat != null && s.alt_lng != null) {
+    // local diferente combinado para este dia (ex.: casa dos avós)
+    return { key: `a:${round(s.alt_lat)},${round(s.alt_lng)}:${s.student_id}`, label: `${st.name} · ${s.alt_label ?? 'local diferente'}`, kind: 'home', lat: s.alt_lat, lng: s.alt_lng };
+  }
   return { key: `h:${round(st.home_lat)},${round(st.home_lng)}:${s.student_id}`, label: st.name, kind: 'home', lat: st.home_lat, lng: st.home_lng };
 }
 function schoolPlace(s: Stop): Place {
@@ -311,7 +315,7 @@ export default function TripScreen() {
           {g.stops.map((s) => (
             <View key={s.id} style={{ gap: 6 }}>
               <Text>{s.students.name} <Text style={ui.muted}>· previsto {formatTime(s.eta)}</Text></Text>
-              {g.place.kind === 'home' && <Text style={ui.muted}>{s.students.home_address}</Text>}
+              {g.place.kind === 'home' && <Text style={ui.muted}>{s.alt_lat != null ? `📍 ${s.alt_label}` : s.students.home_address}</Text>}
               <View style={ui.row}>
                 <Pressable accessibilityRole="button" style={[ui.button, { flex: 2 }]} onPress={() => mark([s], 'picked_up')}>
                   <Text style={ui.buttonText}>Embarcou</Text>
