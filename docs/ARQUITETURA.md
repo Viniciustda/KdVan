@@ -19,7 +19,9 @@ app/ (Expo Router)                     supabase/
 - Presença do dia = `schedules` (rotina semanal) + `schedule_overrides` (exceção por data e sentido).
 - `trips` (van, dia, sentido) → `trip_stops` (aluno, ordem de busca e de entrega, ETAs, status).
 - `van_locations`: última posição da van (uma linha por van; apagada ao finalizar a viagem).
-- `notifications` + `push_tokens`; `code_attempts` (limite de tentativas de código).
+- `notifications` + `push_tokens`; `code_attempts` (limite de tentativas de código); `client_errors` (falhas do app, só escrita).
+- `van_closures`: dia sem transporte. `schedule_overrides` também guarda o local alternativo do dia (copiado para `trip_stops`).
+- `profiles.consented_at/consent_version`: aceite dos termos.
 
 ## Ciclo de uma viagem
 Cada parada: `pending → picked_up → dropped_off` (ou `skipped`), igual nos dois sentidos.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput } from 'react-native';
+import { Link } from 'expo-router';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { confirmAction, notify, ui } from '../lib/ui';
@@ -45,6 +46,8 @@ export function SettingsScreen() {
       </Pressable>
       <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={signOut}><Text style={ui.buttonSecondaryText}>Sair</Text></Pressable>
       <Text style={ui.h2}>Privacidade</Text>
+      <Link href="/privacy" style={ui.link}>Política de Privacidade</Link>
+      <Link href="/terms" style={ui.link}>Termos de Uso</Link>
       <Text style={ui.muted}>
         A localização da van só existe durante a viagem e é apagada ao finalizá-la. Você pode apagar todos os seus dados a qualquer momento.
       </Text>

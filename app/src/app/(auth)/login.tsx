@@ -25,6 +25,7 @@ export default function Login() {
       <Pressable accessibilityRole="button" style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={submit}>
         <Text style={ui.buttonText}>Entrar</Text>
       </Pressable>
+      <Link href="/forgot-password" style={ui.link}>Esqueci minha senha</Link>
       <Link href="/signup" style={ui.link}>Criar conta</Link>
     </View>
   );

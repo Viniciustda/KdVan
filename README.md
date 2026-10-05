@@ -34,6 +34,8 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Várias escolas por van: cada aluno tem a sua; rota em duas fases (buscas, depois entregas) respeitando o horário das escolas.
 - [x] Vários responsáveis por filho (convite de uso único, 7 dias; só o principal edita/remove).
 - [x] Motorista sem sinal: embarques/entregas ficam numa fila local e são enviados quando a conexão volta.
+- [x] Dia sem transporte (motorista cancela e avisa todos), local diferente por dia (ex.: casa dos avós) que muda a rota.
+- [x] Recuperação de senha, Termos de Uso e Política de Privacidade com aceite registrado (LGPD), relatório de falhas do app.
 - [x] Histórico de viagens, aviso de atraso do motorista, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
 - [ ] Provedor de rotas/geocodificação pago em produção.
 
@@ -46,7 +48,7 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
-Banco (61 verificações em 3 arquivos, revertidas no fim): `for f in rls privacy coguardians; do supabase db query --linked -f supabase/tests/$f.sql; done`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
+Banco (77 verificações em 4 arquivos, revertidas no fim): `for f in rls privacy coguardians features; do supabase db query --linked -f supabase/tests/$f.sql; done`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 

@@ -1,17 +1,34 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { Slot, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Linking from 'expo-linking';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { registerPush } from '../lib/push';
+import { consumeRecoveryUrl } from '../lib/recovery';
+import { reportError } from '../lib/report';
 import { OfflineBanner } from '../components/OfflineBanner';
 import '../lib/tracking';
+
+/** Rotas acessíveis com ou sem login (textos legais e troca de senha pelo link do e-mail). */
+const OPEN_ROUTES = ['terms', 'privacy', 'reset-password'];
 
 function Gate() {
   const { session, profile, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const group = segments[0] as string | undefined;
+  const open = !!group && OPEN_ROUTES.includes(group);
+  const incomingUrl = Linking.useURL();
+
+  // link de recuperação de senha (web: endereço da página; celular: link profundo)
+  useEffect(() => {
+    const raw = Platform.OS === 'web' ? window.location.href : incomingUrl;
+    consumeRecoveryUrl(raw).then((ok) => {
+      if (ok && Platform.OS === 'web') window.history.replaceState(null, '', '/reset-password');
+      if (ok) router.replace('/reset-password');
+    });
+  }, [incomingUrl, router]);
 
   useEffect(() => {
     if (session && profile) registerPush(session.user.id);
@@ -20,11 +37,11 @@ function Gate() {
   useEffect(() => {
     if (loading) return;
     if (!session) {
-      if (group !== '(auth)') router.replace('/login');
-    } else if (profile && group !== profile.role) {
+      if (group !== '(auth)' && !open) router.replace('/login');
+    } else if (profile && group !== profile.role && !open) {
       router.replace(profile.role === 'driver' ? '/driver' : '/guardian');
     }
-  }, [session, profile, loading, group, router]);
+  }, [session, profile, loading, group, open, router]);
 
   if (loading) {
     return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" /></View>;
@@ -44,6 +61,7 @@ export default function RootLayout() {
 
 /** Falha inesperada em qualquer tela: mensagem clara e botão para tentar de novo (em vez de tela branca). */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => { reportError(error, 'ErrorBoundary'); }, [error]);
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' }}>
       <Text style={{ fontSize: 22, fontWeight: '700' }}>Algo deu errado</Text>

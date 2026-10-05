@@ -3,7 +3,7 @@
 O que já está pronto e o que ainda depende de decisões/contas suas.
 
 ## Já implementado
-- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (61 verificações).
+- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (77 verificações).
 - Limite de tentativas de código de convite (10 erros / 15 min por usuário).
 - Viagem esquecida aberta é encerrada sozinha após 6 h (pg_cron, a cada 15 min) e a localização é apagada.
 - Exclusão de conta em cascata; localização da van apagada ao fim da viagem.
@@ -14,7 +14,7 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
 1. **Projeto Supabase de produção** separado do de desenvolvimento.
    `supabase link --project-ref <prod>` e `supabase db push`. Não rode os testes SQL lá com dados reais
    (eles revertem a transação, mas leem dados existentes).
-2. **Autenticação**: manter "Confirm email" LIGADO em produção (aqui está desligado só para testes) e
+2. **Autenticação**: o link de recuperação de senha usa `transporteescolar://reset-password` e a URL do site; ambos precisam estar em `additional_redirect_urls` (já feito no dev). Manter "Confirm email" LIGADO em produção (aqui está desligado só para testes) e
    configurar SMTP próprio (o padrão do Supabase tem limite baixo). Definir `site_url` e redirects.
 3. **Mapas**: o OSRM demo e o Nominatim público não são para produção.
    Configure `EXPO_PUBLIC_OSRM_URL` e `EXPO_PUBLIC_NOMINATIM_URL` para instâncias próprias ou
@@ -24,7 +24,8 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
 4. **Build nativo**: `eas login && eas init`, depois `eas build`. O push (Expo) e o GPS em segundo plano
    só funcionam fora do Expo Go. Em iOS é preciso conta Apple Developer; em Android, Play Console.
    Troque `br.com.transporteescolar.app` em `app.json` pelo seu identificador.
-5. **Privacidade (LGPD)**: o app trata dados de menores e localização. Publique política de privacidade
+5. **Textos legais**: os Termos e a Política em `app/src/lib/legal.ts` são MODELOS; revise com um advogado e mude `CONSENT_VERSION` ao alterar. Informe o contato do encarregado (DPO).
+5b. **Privacidade (LGPD)**: o app trata dados de menores e localização. Publique política de privacidade
    e termos de uso, e descreva a coleta de localização em segundo plano nas lojas (as duas lojas exigem).
    Considere o consentimento do responsável legal do aluno e a base legal para o motorista ver os dados.
 6. **Senhas vazadas**: ative "Leaked password protection" em Authentication → Providers → Email (requer plano Pro).

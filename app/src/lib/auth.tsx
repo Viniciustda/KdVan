@@ -10,7 +10,7 @@ type AuthState = {
   profile: Profile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (p: { email: string; password: string; fullName: string; role: Role; phone?: string }) => Promise<string | null>;
+  signUp: (p: { email: string; password: string; fullName: string; role: Role; phone?: string; consentVersion: string }) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 };
@@ -54,10 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       return error?.message ?? null;
     },
-    signUp: async ({ email, password, fullName, role, phone }) => {
+    signUp: async ({ email, password, fullName, role, phone, consentVersion }) => {
       const { error } = await supabase.auth.signUp({
         email, password,
-        options: { data: { full_name: fullName, role, phone } },
+        options: { data: { full_name: fullName, role, phone, consent_version: consentVersion } },
       });
       return error?.message ?? null;
     },
