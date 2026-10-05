@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DWELL_SECONDS, planRoute, planTrip, routeInOrder } from '../route';
+import { DWELL_SECONDS, fallbackRoute, haversine, planRoute, planTrip, routeInOrder } from '../route';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -73,5 +73,41 @@ describe('planTrip (várias escolas)', () => {
     const r = await routeInOrder(p(0), [p(1), p(2)]);
     expect(r.order).toEqual([0, 1]);
     expect(r.etaSeconds).toEqual([4, 9]);
+  });
+});
+
+
+describe('contingência sem servidor de rotas', () => {
+  const p = (lat: number, lng: number) => ({ lat, lng });
+
+  it('haversine: ~111 km por grau de latitude', () => {
+    expect(Math.round(haversine(p(0, 0), p(1, 0)) / 1000)).toBe(111);
+  });
+
+  it('visita pelo vizinho mais próximo e acumula o tempo', () => {
+    const start = p(0, 0);
+    const far = p(0, 0.05), near = p(0, 0.01);
+    const r = fallbackRoute(start, [far, near]);
+    expect(r.order).toEqual([1, 0]);           // o mais perto primeiro
+    expect(r.etaSeconds[1]).toBeGreaterThan(0);
+    expect(r.etaSeconds[0]).toBeGreaterThan(r.etaSeconds[1]);
+    expect(r.geometry).toHaveLength(3);
+  });
+
+  it('mantém a ordem dada quando fixa (ex.: horário das escolas)', () => {
+    const r = fallbackRoute(p(0, 0), [p(0, 0.05), p(0, 0.01)], true);
+    expect(r.order).toEqual([0, 1]);
+  });
+
+  it('planTrip usa a contingência quando o OSRM falha', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const plan = await planTrip(p(0, 0), [p(0, 0.02), p(0, 0.01)], [p(0.01, 0.02)]);
+    expect(plan.pickupOrder).toEqual([1, 0]);
+    expect(plan.dropoffOrder).toEqual([0]);
+    expect(plan.totalSeconds).toBeGreaterThan(0);
+  });
+
+  it('lista vazia não quebra', () => {
+    expect(fallbackRoute(p(0, 0), [])).toMatchObject({ order: [], totalSeconds: 0 });
   });
 });

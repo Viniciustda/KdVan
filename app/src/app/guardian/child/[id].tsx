@@ -65,6 +65,7 @@ export default function ChildScreen() {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [stops, setStops] = useState<TripStop[]>([]);
   const [loc, setLoc] = useState<VanLocation | null>(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const [code, setCode] = useState('');
   const [guardians, setGuardians] = useState<{ guardian_id: string; full_name: string; phone: string | null; is_owner: boolean }[]>([]);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
@@ -126,6 +127,13 @@ export default function ChildScreen() {
   }, !!student?.van_id);
 
   const activeTrip = trips.find((t) => t.status === 'in_progress');
+  const activeId = activeTrip?.id;
+  useEffect(() => {
+    if (!activeId) return;
+    const t = setInterval(() => setNowTick(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, [activeId]);
+  const locAgeSec = loc ? Math.max(0, Math.round((nowTick - new Date(loc.updated_at).getTime()) / 1000)) : null;
   const shownTrip = activeTrip ?? [...trips].reverse().find((t) => t.status === 'completed');
   const shownStop = shownTrip ? stops.find((s) => s.trip_id === shownTrip.id) : undefined;
 
@@ -301,6 +309,13 @@ export default function ChildScreen() {
             />
           )}
           {activeTrip && !loc && <Text style={ui.muted}>Aguardando o sinal de GPS da van…</Text>}
+          {activeTrip && locAgeSec != null && (
+            <Text style={locAgeSec > 90 ? { color: colors.danger, fontWeight: '600' } : ui.muted}>
+              {locAgeSec > 90
+                ? `⚠️ Sinal de GPS fraco: última posição há ${Math.round(locAgeSec / 60)} min`
+                : locAgeSec < 10 ? 'Posição atualizada agora' : `Posição atualizada há ${locAgeSec}s`}
+            </Text>
+          )}
         </View>
       )}
 

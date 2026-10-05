@@ -33,7 +33,14 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
    (ou o "Advisors" do painel) e corrija os avisos.
 8. **Observabilidade**: adicionar captura de erros (ex.: Sentry) e alertas de falha de push.
 
+## Versão web (opcional)
+O mesmo código roda no navegador (útil para responsáveis que não querem instalar nada):
+```bash
+cd app && npx expo export -p web   # gera app/dist (estático)
+```
+Publique `dist/` em qualquer hospedagem estática (Netlify, Vercel, Cloudflare Pages) com reescrita de todas as rotas para `index.html`, defina `EXPO_PUBLIC_SUPABASE_URL/ANON_KEY` no build e adicione a URL final em `additional_redirect_urls` do Supabase (recuperação de senha). Na web não há GPS em segundo plano nem push.
+
 ## Limites conhecidos
-- Uma van usa uma rota por viagem calculada no aparelho do motorista (sem servidor de otimização).
+- A rota é calculada no aparelho do motorista (OSRM; se o servidor falhar, usa estimativa local por vizinho mais próximo, menos precisa).
 - Sem cobrança/contrato entre pais e motorista; o app só faz o acompanhamento.
 - Fusos horários: datas usam o relógio do aparelho. Em produção, defina o fuso da van.

@@ -1,6 +1,47 @@
 import { netFetch } from './network';
 import type { LatLng } from './types';
 
+/** Distância em linha reta (m) entre dois pontos. */
+export function haversine(a: LatLng, b: LatLng): number {
+  const R = 6371000, rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** Velocidade média urbana usada na contingência (m/s ≈ 25 km/h) e fator para estradas sinuosas. */
+const FALLBACK_SPEED = 25 / 3.6;
+const DETOUR = 1.35;
+
+/**
+ * Contingência sem servidor de rotas: vizinho mais próximo + estimativa por distância em linha reta.
+ * Menos preciso que o OSRM, mas a viagem nunca fica sem ordem nem ETA.
+ */
+export function fallbackRoute(start: LatLng, stops: LatLng[], fixedOrder = false): PlannedRoute {
+  if (stops.length === 0) return { order: [], etaSeconds: [], geometry: [], totalSeconds: 0 };
+  const remaining = stops.map((_, i) => i);
+  const order: number[] = [];
+  let cur = start;
+  while (remaining.length) {
+    let pick = 0;
+    if (!fixedOrder) {
+      let best = Infinity;
+      remaining.forEach((idx, k) => { const d = haversine(cur, stops[idx]); if (d < best) { best = d; pick = k; } });
+    }
+    const idx = remaining.splice(pick, 1)[0];
+    order.push(idx);
+    cur = stops[idx];
+  }
+  const etaSeconds = stops.map(() => 0);
+  let t = 0, prev = start;
+  for (const idx of order) {
+    t += (haversine(prev, stops[idx]) * DETOUR) / FALLBACK_SPEED;
+    etaSeconds[idx] = Math.round(t);
+    prev = stops[idx];
+  }
+  const geometry: [number, number][] = [[start.lat, start.lng], ...order.map((i) => [stops[i].lat, stops[i].lng] as [number, number])];
+  return { order, etaSeconds, geometry, totalSeconds: Math.round(t) };
+}
+
 export type PlannedRoute = {
   /** índice (na lista de paradas de entrada) na ordem de visita */
   order: number[];
@@ -78,7 +119,14 @@ export async function planTrip(
   start: LatLng, pickups: LatLng[], dropoffs: LatLng[],
   opts: { fixedPickupOrder?: boolean; fixedDropoffOrder?: boolean } = {},
 ): Promise<TripPlan> {
-  const plan = (from: LatLng, pts: LatLng[], fixed?: boolean) => (fixed ? routeInOrder(from, pts) : planRoute(from, pts));
+  const plan = async (from: LatLng, pts: LatLng[], fixed?: boolean): Promise<PlannedRoute> => {
+    try {
+      return await (fixed ? routeInOrder(from, pts) : planRoute(from, pts));
+    } catch (e) {
+      console.warn('servidor de rotas indisponível, usando estimativa local', e);
+      return fallbackRoute(from, pts, fixed);
+    }
+  };
 
   const a = await plan(start, pickups, opts.fixedPickupOrder);
   const pickupEta = a.etaSeconds.map((_, i) => 0);
