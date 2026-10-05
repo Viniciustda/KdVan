@@ -37,7 +37,7 @@ export default function Signup() {
       <TextInput style={ui.input} placeholder="Nome completo" value={fullName} onChangeText={setFullName} />
       <TextInput style={ui.input} placeholder="Telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
       <TextInput style={ui.input} placeholder="E-mail" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-      <TextInput style={ui.input} placeholder="Senha" secureTextEntry value={password} onChangeText={setPassword} />
+      <TextInput style={ui.input} placeholder="Senha" secureTextEntry value={password} onChangeText={setPassword} onSubmitEditing={submit} />
       <Pressable style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={submit}>
         <Text style={ui.buttonText}>Cadastrar</Text>
       </Pressable>

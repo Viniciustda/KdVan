@@ -57,7 +57,7 @@ export default function AddChild() {
         ))}
       </View>
       <Text style={ui.h2}>Código de convite da van</Text>
-      <TextInput style={ui.input} placeholder="Código do motorista (opcional agora)" autoCapitalize="none" value={code} onChangeText={setCode} />
+      <TextInput style={ui.input} placeholder="Código do motorista (opcional agora)" autoCapitalize="none" value={code} onChangeText={setCode} onSubmitEditing={save} />
       <Pressable style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
         <Text style={ui.buttonText}>Salvar</Text>
       </Pressable>

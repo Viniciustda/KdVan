@@ -29,9 +29,20 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] "Não vai hoje", dias específicos e dias extras; o motorista vê a mudança em tempo real.
 - [x] Rota otimizada (OSRM) recalculada automaticamente quando uma parada some; mapa Leaflet/OSM.
 - [x] Posição da van ao vivo para o pai; status do filho (buscado, a caminho, chegou).
-- [ ] GPS em segundo plano (exige development build com expo-task-manager).
-- [ ] Notificações push (buscado, chegou, van próxima).
+- [x] Avisos no app e push (buscado, chegou, van chegando, pai cancelou) — o push exige development build + `eas init`.
+- [x] GPS em segundo plano implementado (expo-task-manager); só testável em development build.
 - [ ] Várias escolas por van, histórico de viagens, provedor de rotas pago em produção.
+
+## Testar no celular com GPS em segundo plano e push
+Expo Go não suporta GPS em segundo plano nem push em todas as plataformas. Para isso, gere um development build:
+```bash
+npm i -g eas-cli && cd app
+eas login && eas init          # cria o projectId (necessário para o push)
+eas build --profile development --platform ios   # ou android
+```
+
+## Testes
+`cd app && npm test` (regra de presença e planejamento de rota).
 
 ## Rodando
 ```bash

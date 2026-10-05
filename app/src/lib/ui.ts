@@ -32,3 +32,9 @@ export function notify(title: string, message?: string) {
 }
 
 export const colors = { primary: '#f5a623', ok: '#16a34a', danger: '#dc2626', muted: '#667085', blue: '#2563eb' };
+
+/** Confirmação que funciona na web e no celular. */
+export function confirmAction(title: string, message: string, onYes: () => void) {
+  if (Platform.OS === 'web') { if (window.confirm(`${title}\n${message}`)) onYes(); }
+  else Alert.alert(title, message, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Confirmar', style: 'destructive', onPress: onYes }]);
+}

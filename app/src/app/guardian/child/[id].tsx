@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../../lib/auth';
 import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
 import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
 import { addDays, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
-import { notify, ui, colors } from '../../../lib/ui';
+import { confirmAction, notify, ui, colors } from '../../../lib/ui';
 import { directionLabel, type Direction, type Schedule, type Student, type Trip, type TripStop, type Van, type VanLocation } from '../../../lib/types';
 
 const DIRS: Direction[] = ['to_school', 'to_home'];
@@ -28,6 +28,7 @@ function statusText(trip: Trip, stop: TripStop | undefined): { text: string; col
 export default function ChildScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
+  const router = useRouter();
   const uid = session!.user.id;
   const day = today();
 
@@ -88,6 +89,22 @@ export default function ChildScreen() {
     const { error } = await supabase.rpc('link_student_to_van', { p_student_id: id, p_code: code });
     if (error) return notify('Não foi possível vincular', error.message);
     setCode(''); load();
+  }
+
+  function unlink() {
+    confirmAction('Desvincular da van', 'O motorista deixará de ver ' + student?.name + '.', async () => {
+      const { error } = await supabase.rpc('unlink_student_from_van', { p_student_id: id });
+      if (error) return notify('Erro', error.message);
+      setVan(null); setTrips([]); setStops([]); load();
+    });
+  }
+
+  function removeChild() {
+    confirmAction('Remover filho', 'Isso apaga ' + student?.name + ' e toda a rotina. Não pode ser desfeito.', async () => {
+      const { error } = await supabase.from('students').delete().eq('id', id);
+      if (error) return notify('Erro', error.message);
+      router.back();
+    });
   }
 
   async function toggleRoutine(weekday: number, dir: Direction) {
@@ -192,6 +209,11 @@ export default function ChildScreen() {
           </View>
         ))}
       </View>
+      <Text style={ui.h2}>Gerenciar</Text>
+      {student.van_id && (
+        <Pressable style={ui.buttonSecondary} onPress={unlink}><Text style={ui.buttonSecondaryText}>Desvincular da van</Text></Pressable>
+      )}
+      <Pressable style={ui.buttonDanger} onPress={removeChild}><Text style={ui.buttonDangerText}>Remover filho</Text></Pressable>
     </ScrollView>
   );
 }

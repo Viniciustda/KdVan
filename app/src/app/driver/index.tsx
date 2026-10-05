@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { useRealtime } from '../../lib/useRealtime';
 import { formatDay, today } from '../../lib/dates';
 import { AddressPicker } from '../../components/AddressPicker';
-import { notify, ui, colors } from '../../lib/ui';
+import { confirmAction, notify, ui, colors } from '../../lib/ui';
 import { directionLabel, type Direction, type Trip, type Van } from '../../lib/types';
 import type { GeoResult } from '../../lib/geocode';
 
-type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean };
+type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean; guardian_name: string; guardian_phone: string | null };
 
 export default function DriverHome() {
   const { session, profile } = useAuth();
@@ -20,6 +20,7 @@ export default function DriverHome() {
   const [loaded, setLoaded] = useState(false);
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [history, setHistory] = useState<Trip[]>([]);
 
   const [name, setName] = useState('');
   const [plate, setPlate] = useState('');
@@ -30,10 +31,12 @@ export default function DriverHome() {
     const { data: v } = await supabase.from('vans').select('*').eq('driver_id', session!.user.id).maybeSingle();
     setVan((v as Van | null) ?? null);
     if (v) {
-      const [{ data: r }, { data: t }] = await Promise.all([
+      const [{ data: r }, { data: t }, { data: h }] = await Promise.all([
         supabase.rpc('roster_for', { p_van: v.id, p_date: day }),
         supabase.from('trips').select('*').eq('van_id', v.id).eq('date', day),
+        supabase.from('trips').select('*').eq('van_id', v.id).eq('status', 'completed').order('date', { ascending: false }).limit(10),
       ]);
+      setHistory((h ?? []) as Trip[]);
       setRoster((r ?? []) as RosterRow[]);
       setTrips((t ?? []) as Trip[]);
     }
@@ -53,6 +56,14 @@ export default function DriverHome() {
     });
     if (error) return notify('Erro ao criar a van', error.message);
     load();
+  }
+
+  function removeStudent(r: RosterRow) {
+    confirmAction('Remover da van', r.name + ' deixará de aparecer na sua lista.', async () => {
+      const { error } = await supabase.rpc('remove_student_from_my_van', { p_student_id: r.student_id });
+      if (error) return notify('Erro', error.message);
+      load();
+    });
   }
 
   async function start(dir: Direction) {
@@ -116,7 +127,24 @@ export default function DriverHome() {
           <Text style={{ fontWeight: '700' }}>{r.name}</Text>
           <Text style={ui.muted}>{r.home_address}</Text>
           <Text>Hoje: ida {r.to_school ? '✅' : '❌'} · volta {r.to_home ? '✅' : '❌'}</Text>
+          <Text style={ui.muted}>Responsável: {r.guardian_name}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
+          <View style={ui.row}>
+            {r.guardian_phone && (
+              <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => Linking.openURL('tel:' + r.guardian_phone)}>
+                <Text style={ui.buttonSecondaryText}>Ligar</Text>
+              </Pressable>
+            )}
+            <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => removeStudent(r)}>
+              <Text style={ui.buttonSecondaryText}>Remover da van</Text>
+            </Pressable>
+          </View>
         </View>
+      ))}
+      {history.length > 0 && <Text style={ui.h2}>Histórico de viagens</Text>}
+      {history.map((h) => (
+        <Text key={h.id} style={ui.muted}>
+          {formatDay(h.date)} · {directionLabel[h.direction]}
+        </Text>
       ))}
     </ScrollView>
   );
