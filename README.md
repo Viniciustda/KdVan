@@ -50,7 +50,7 @@ Banco (53 verificações em 3 arquivos, revertidas no fim): `for f in rls privac
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 
-Para produção veja [docs/PRODUCAO.md](docs/PRODUCAO.md).
+Arquitetura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Produção: [docs/PRODUCAO.md](docs/PRODUCAO.md).
 
 ## Rodando
 ```bash
