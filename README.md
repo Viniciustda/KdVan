@@ -48,7 +48,7 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
-Banco (77 verificações em 4 arquivos, revertidas no fim): `for f in rls privacy coguardians features; do supabase db query --linked -f supabase/tests/$f.sql; done`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
+Banco (80 verificações em 4 arquivos, revertidas no fim): `for f in rls privacy coguardians features; do supabase db query --linked -f supabase/tests/$f.sql; done`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 

@@ -29,7 +29,7 @@ declare
   v constant uuid := '00000000-0000-0000-0000-0000000a00a1';
   s constant uuid := '00000000-0000-0000-0000-0000000a0051';
   day date := private.local_today() + 3;
-  n int; failed boolean; trip uuid; r record;
+  n int; failed boolean; trip uuid; r record; i int;
 begin
   -- ===== dia sem transporte =====
   perform pg_temp.as_user(x);
@@ -60,6 +60,14 @@ begin
   failed := false;
   begin perform start_trip(v, day, 'to_school'); exception when others then failed := true; end;
   perform pg_temp.check('não inicia viagem em dia fechado', failed);
+
+  -- repetir o mesmo cancelamento não reenvia o aviso
+  perform pg_temp.as_user(d);
+  select set_van_closure(v, day, true, 'Feriado local') into n;
+  perform pg_temp.check('repetir o mesmo cancelamento não reenvia aviso', n = 0);
+  reset role;
+  select count(*) into n from notifications where user_id = g and title = 'Sem transporte';
+  perform pg_temp.check('só um aviso de dia sem transporte foi gravado', n = 1);
 
   perform pg_temp.as_user(d);
   perform set_van_closure(v, day, false);
@@ -102,6 +110,14 @@ begin
   reset role;
   select count(*) into n from trip_stops where trip_id = trip and student_id = s and alt_lat is null;
   perform pg_temp.check('remover o local volta ao endereço de casa', n = 1);
+
+  -- ===== limite de avisos do motorista =====
+  perform pg_temp.as_user(d);
+  select start_trip(v, day + 1, 'to_school') into trip;
+  for i in 1..6 loop perform notify_trip_guardians(trip, 'aviso ' || i); end loop;
+  failed := false;
+  begin perform notify_trip_guardians(trip, 'aviso 7'); exception when others then failed := true; end;
+  perform pg_temp.check('7º aviso da mesma viagem é bloqueado', failed);
 
   -- ===== registro de erros =====
   perform pg_temp.as_user(g);
