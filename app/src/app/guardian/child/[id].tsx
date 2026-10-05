@@ -116,8 +116,9 @@ export default function ChildScreen() {
   const shownStop = shownTrip ? stops.find((s) => s.trip_id === shownTrip.id) : undefined;
 
   async function linkVan() {
-    const { error } = await supabase.rpc('link_student_to_van', { p_student_id: id, p_code: code });
+    const { data, error } = await supabase.rpc('link_student_to_van', { p_student_id: id, p_code: code });
     if (error) return notify('Não foi possível vincular', error.message);
+    if (!data) return notify('Código inválido', 'Confira o código com o motorista.');
     setCode(''); load();
   }
 

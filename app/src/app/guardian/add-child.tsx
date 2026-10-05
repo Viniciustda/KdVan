@@ -47,8 +47,8 @@ export default function AddChild() {
         if (e2) throw e2;
       }
       if (code.trim()) {
-        const { error: e3 } = await supabase.rpc('link_student_to_van', { p_student_id: st.id, p_code: code });
-        if (e3) notify('Filho cadastrado, mas o vínculo falhou', e3.message);
+        const { data: linked, error: e3 } = await supabase.rpc('link_student_to_van', { p_student_id: st.id, p_code: code });
+        if (e3 || !linked) notify('Filho cadastrado, mas o vínculo falhou', e3?.message ?? 'Código de convite inválido. Você pode vincular depois na tela do filho.');
       }
       router.back();
     } catch (e) { notify('Erro ao salvar', (e as Error).message); }

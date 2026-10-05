@@ -49,8 +49,9 @@ export default function GuardianHome() {
   }
 
   async function acceptInvite() {
-    const { error } = await supabase.rpc('accept_guardian_invite', { p_code: inviteInput });
+    const { data, error } = await supabase.rpc('accept_guardian_invite', { p_code: inviteInput });
     if (error) return notify('Não foi possível entrar', error.message);
+    if (!data) return notify('Convite inválido ou expirado', 'Peça um novo código ao outro responsável.');
     setInviteInput(''); load();
   }
 

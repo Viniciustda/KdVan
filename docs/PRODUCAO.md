@@ -1,0 +1,35 @@
+# Checklist para produção
+
+O que já está pronto e o que ainda depende de decisões/contas suas.
+
+## Já implementado
+- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (54 verificações).
+- Limite de tentativas de código de convite (10 erros / 15 min por usuário).
+- Exclusão de conta em cascata; localização da van apagada ao fim da viagem.
+- CI (GitHub Actions): tipos + testes do app a cada push.
+
+## Antes de publicar
+1. **Projeto Supabase de produção** separado do de desenvolvimento.
+   `supabase link --project-ref <prod>` e `supabase db push`. Não rode os testes SQL lá com dados reais
+   (eles revertem a transação, mas leem dados existentes).
+2. **Autenticação**: manter "Confirm email" LIGADO em produção (aqui está desligado só para testes) e
+   configurar SMTP próprio (o padrão do Supabase tem limite baixo). Definir `site_url` e redirects.
+3. **Mapas**: o OSRM demo e o Nominatim público não são para produção.
+   Configure `EXPO_PUBLIC_OSRM_URL` e `EXPO_PUBLIC_NOMINATIM_URL` para instâncias próprias ou
+   compatíveis, ou troque o provedor em `app/src/lib/route.ts` e `geocode.ts`.
+   Os tiles do OpenStreetMap também têm política de uso: em produção use um provedor de tiles
+   (Mapbox, MapTiler, etc.) em `app/src/components/mapHtml.ts`.
+4. **Build nativo**: `eas login && eas init`, depois `eas build`. O push (Expo) e o GPS em segundo plano
+   só funcionam fora do Expo Go. Em iOS é preciso conta Apple Developer; em Android, Play Console.
+   Troque `br.com.transporteescolar.app` em `app.json` pelo seu identificador.
+5. **Privacidade (LGPD)**: o app trata dados de menores e localização. Publique política de privacidade
+   e termos de uso, e descreva a coleta de localização em segundo plano nas lojas (as duas lojas exigem).
+   Considere o consentimento do responsável legal do aluno e a base legal para o motorista ver os dados.
+6. **Chaves**: apenas a chave `anon` vai no app. Nunca a `service_role`. Rode `supabase db advisors`
+   (ou o "Advisors" do painel) e corrija os avisos.
+7. **Observabilidade**: adicionar captura de erros (ex.: Sentry) e alertas de falha de push.
+
+## Limites conhecidos
+- Uma van usa uma rota por viagem calculada no aparelho do motorista (sem servidor de otimização).
+- Sem cobrança/contrato entre pais e motorista; o app só faz o acompanhamento.
+- Fusos horários: datas usam o relógio do aparelho. Em produção, defina o fuso da van.

@@ -63,17 +63,13 @@ begin
 
   -- convite é de uso único
   perform pg_temp.as_user(x);
-  failed := false;
-  begin perform accept_guardian_invite(code); exception when others then failed := true; end;
-  perform pg_temp.check('convite não pode ser reutilizado', failed);
+  perform pg_temp.check('convite não pode ser reutilizado', accept_guardian_invite(code) is null);
 
   -- convite expirado
   reset role;
   insert into student_invites (code, student_id, created_by, expires_at) values ('expirado1', s, o, now() - interval '1 day');
   perform pg_temp.as_user(x);
-  failed := false;
-  begin perform accept_guardian_invite('expirado1'); exception when others then failed := true; end;
-  perform pg_temp.check('convite expirado é recusado', failed);
+  perform pg_temp.check('convite expirado é recusado', accept_guardian_invite('expirado1') is null);
 
   -- co-responsável gerencia presença, mas não apaga nem edita o aluno
   perform pg_temp.as_user(c);

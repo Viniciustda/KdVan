@@ -49,6 +49,8 @@ Banco (53 verificações em 3 arquivos, revertidas no fim): `for f in rls privac
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 
+Para produção veja [docs/PRODUCAO.md](docs/PRODUCAO.md).
+
 ## Rodando
 ```bash
 cd app && npm install && cp .env.example .env  # preencha as chaves do Supabase

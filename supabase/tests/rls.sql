@@ -66,9 +66,13 @@ begin
 
   -- 3. não consegue vincular filho alheio nem usar RPCs internas
   perform pg_temp.as_user(outg);
+  perform pg_temp.check('vincular com código inválido devolve nulo', link_student_to_van(c.student_id, 'xxxxxxxx') is null);
+  -- após 10 erros, bloqueia
+  perform pg_temp.as_user(outg);
+  for n in 1..9 loop perform link_student_to_van(c.student_id, 'yyyyyyy' || n); end loop;
   failed := false;
-  begin perform link_student_to_van(c.student_id, 'xxxxxxxx'); exception when others then failed := true; end;
-  perform pg_temp.check('vincular com código inválido falha', failed);
+  begin perform link_student_to_van(c.student_id, 'zzzzzzzz'); exception when others then failed := true; end;
+  perform pg_temp.check('10 tentativas erradas bloqueiam novas', failed);
   perform pg_temp.as_user(outg);
   failed := false;
   begin perform send_notification(c.g_id, 'x', 'y'); exception when others then failed := true; end;
