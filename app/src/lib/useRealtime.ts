@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { useLatest } from './useLatest';
 import { supabase } from './supabase';
 import { onReconnect } from './network';
 
@@ -6,8 +7,7 @@ type Spec = { table: string; filter?: string };
 
 /** Escuta mudanças do Postgres (respeitando RLS) e chama `onChange` com o payload. */
 export function useRealtime(name: string, specs: Spec[], onChange: (table: string, payload: any) => void, enabled = true) {
-  const cb = useRef(onChange);
-  cb.current = onChange;
+  const cb = useLatest(onChange);
   const key = JSON.stringify(specs);
 
   useEffect(() => {
@@ -20,5 +20,5 @@ export function useRealtime(name: string, specs: Spec[], onChange: (table: strin
     ch.subscribe();
     const off = onReconnect(() => cb.current('__reconnect__', null));
     return () => { off(); supabase.removeChannel(ch); };
-  }, [name, key, enabled]);
+  }, [name, key, enabled, cb]);
 }

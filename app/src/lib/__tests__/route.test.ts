@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { planRoute } from '../route';
+import { DWELL_SECONDS, planRoute, planTrip, routeInOrder } from '../route';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -40,7 +40,6 @@ describe('planRoute', () => {
   });
 });
 
-import { planTrip, routeInOrder, DWELL_SECONDS } from '../route';
 
 describe('planTrip (várias escolas)', () => {
   const p = (n: number) => ({ lat: -23 - n / 100, lng: -46 - n / 100 });

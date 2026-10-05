@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-
-// attendance.ts importa o cliente Supabase; as regras puras não precisam dele.
-vi.mock('../supabase', () => ({ supabase: {} }));
-
 import { attends, type Override } from '../attendance';
 import type { Schedule } from '../types';
+
+// attendance.ts importa o cliente Supabase; as regras puras não precisam dele (vi.mock é içado pelo vitest).
+vi.mock('../supabase', () => ({ supabase: {} }));
 
 const sched = (weekday: number, to_school = true, to_home = true): Schedule =>
   ({ id: String(weekday), student_id: 's', weekday, to_school, to_home });

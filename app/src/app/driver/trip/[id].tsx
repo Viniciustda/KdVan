@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLatest } from '../../../lib/useLatest';
 import { onReconnect } from '../../../lib/network';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -64,8 +65,7 @@ export default function TripScreen() {
   const [replanTick, setReplanTick] = useState(0);
   const [simulating, setSimulating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
-  const meRef = useRef<LatLng | null>(null);
-  meRef.current = me;
+  const meRef = useLatest<LatLng | null>(me);
 
   const load = useCallback(async () => {
     const { data: t } = await supabase.from('trips').select('*').eq('id', id).single();
@@ -189,8 +189,7 @@ export default function TripScreen() {
   }, [planKey, trip?.status, van?.id, replanTick]);
 
   // Simulador de GPS (teste/demonstração): percorre a rota calculada
-  const geoRef = useRef(geometry);
-  geoRef.current = geometry;
+  const geoRef = useLatest(geometry);
   useEffect(() => {
     if (!simulating) return;
     let i = 0;
@@ -202,7 +201,7 @@ export default function TripScreen() {
       publish({ lat: g[i][0], lng: g[i][1] });
     }, 1500);
     return () => clearInterval(t);
-  }, [simulating, publish]);
+  }, [simulating, publish, geoRef]);
 
   async function mark(list: Stop[], status: 'picked_up' | 'dropped_off' | 'skipped') {
     const { error } = await supabase.from('trip_stops')
