@@ -33,6 +33,7 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] GPS em segundo plano implementado (expo-task-manager); só testável em development build.
 - [x] Várias escolas por van: cada aluno tem a sua; rota em duas fases (buscas, depois entregas) respeitando o horário das escolas.
 - [x] Vários responsáveis por filho (convite de uso único, 7 dias; só o principal edita/remove).
+- [x] Motorista sem sinal: embarques/entregas ficam numa fila local e são enviados quando a conexão volta.
 - [x] Histórico de viagens, aviso de atraso do motorista, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
 - [ ] Provedor de rotas/geocodificação pago em produção.
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLatest } from '../../../lib/useLatest';
-import { onReconnect } from '../../../lib/network';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
@@ -8,6 +7,8 @@ import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
 import { planTrip } from '../../../lib/route';
 import { startTracking, stopTracking } from '../../../lib/tracking';
+import { outbox, overlay, type OutboxOp } from '../../../lib/outbox';
+import { isOnline, onReconnect } from '../../../lib/network';
 import { formatTime } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
 import { notify, ui, colors } from '../../../lib/ui';
@@ -58,7 +59,8 @@ export default function TripScreen() {
   const router = useRouter();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [van, setVan] = useState<Van | null>(null);
-  const [stops, setStops] = useState<Stop[]>([]);
+  const [serverStops, setStops] = useState<Stop[]>([]);
+  const [ops, setOps] = useState<OutboxOp[]>([]);
   const [me, setMe] = useState<LatLng | null>(null);
   const [geometry, setGeometry] = useState<[number, number][]>([]);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -84,6 +86,9 @@ export default function TripScreen() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => onReconnect(load), [load]);
   useRealtime(`trip-${id}`, [{ table: 'trip_stops', filter: `trip_id=eq.${id}` }], () => load());
+
+  // o que o motorista marcou sem conexão aparece na hora, por cima dos dados do servidor
+  const stops = useMemo(() => overlay(serverStops, ops), [serverStops, ops]);
 
   const toSchool = trip?.direction === 'to_school';
   const pickupOf = toSchool ? homePlace : schoolPlace;
@@ -203,10 +208,28 @@ export default function TripScreen() {
     return () => clearInterval(t);
   }, [simulating, publish, geoRef]);
 
+  const flushOutbox = useCallback(async () => {
+    const rest = await outbox.flush(async (op) => {
+      const { error } = await supabase.from('trip_stops').update({ status: op.status, completed_at: op.at }).in('id', op.ids);
+      if (!error) return 'ok';
+      return isOnline() ? 'drop' : 'retry'; // recusado pelo servidor: descarta; sem conexão: tenta depois
+    });
+    setOps(rest);
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    outbox.list().then((l) => { setOps(l); if (l.length && isOnline()) flushOutbox(); });
+  }, [flushOutbox]);
+  useEffect(() => onReconnect(flushOutbox), [flushOutbox]);
+
   async function mark(list: Stop[], status: 'picked_up' | 'dropped_off' | 'skipped') {
-    const { error } = await supabase.from('trip_stops')
-      .update({ status, completed_at: new Date().toISOString() }).in('id', list.map((s) => s.id));
-    if (error) notify('Erro', error.message);
+    const at = new Date().toISOString();
+    const { error } = await supabase.from('trip_stops').update({ status, completed_at: at }).in('id', list.map((s) => s.id));
+    if (error) {
+      if (!isOnline()) { setOps(await outbox.enqueue({ ids: list.map((s) => s.id), status, at })); return; }
+      notify('Erro', error.message);
+    }
     load();
   }
 
@@ -236,6 +259,9 @@ export default function TripScreen() {
     <ScrollView contentContainerStyle={ui.scroll}>
       <Text style={{ fontSize: 20, fontWeight: '700' }}>{directionLabel[trip.direction]}</Text>
       <LiveMap state={{ markers, route: geometry, van: me, fitKey: `${planKey}-${geometry.length}` }} />
+      {ops.length > 0 && (
+        <Text style={ui.error}>{ops.length} ação(ões) aguardando conexão para serem enviadas aos pais.</Text>
+      )}
       {planError && <Text style={ui.error}>Rota: {planError}</Text>}
       {gpsError && <Text style={ui.muted}>{gpsError}</Text>}
 
