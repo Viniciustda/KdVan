@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useAuth } from '../../../lib/auth';
+import { supabase } from '../../../lib/supabase';
+import { useRealtime } from '../../../lib/useRealtime';
+import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
+import { addDays, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
+import { LiveMap } from '../../../components/Map';
+import { notify, ui, colors } from '../../../lib/ui';
+import { directionLabel, type Direction, type Schedule, type Student, type Trip, type TripStop, type Van, type VanLocation } from '../../../lib/types';
+
+const DIRS: Direction[] = ['to_school', 'to_home'];
+
+function statusText(trip: Trip, stop: TripStop | undefined): { text: string; color: string } {
+  if (!stop) return { text: 'Seu filho não está nesta viagem', color: colors.muted };
+  const eta = stop.eta ? ` · chegada prevista ${formatTime(stop.eta)}` : '';
+  if (stop.status === 'skipped') return { text: 'Seu filho não vai nesta viagem', color: colors.muted };
+  if (trip.direction === 'to_school') {
+    if (stop.status === 'pending') return { text: `Van a caminho da sua casa${eta}`, color: colors.blue };
+    if (stop.status === 'picked_up') return { text: `Seu filho foi buscado às ${formatTime(stop.completed_at)} e está a caminho da escola`, color: colors.ok };
+    return { text: `Seu filho chegou na escola às ${formatTime(stop.completed_at)}`, color: colors.ok };
+  }
+  if (stop.status === 'dropped_off') return { text: `Seu filho chegou em casa às ${formatTime(stop.completed_at)}`, color: colors.ok };
+  return { text: `Seu filho saiu da escola e está a caminho de casa${eta}`, color: colors.blue };
+}
+
+export default function ChildScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useAuth();
+  const uid = session!.user.id;
+  const day = today();
+
+  const [student, setStudent] = useState<Student | null>(null);
+  const [van, setVan] = useState<Van | null>(null);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [overrides, setOverrides] = useState<Override[]>([]);
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [stops, setStops] = useState<TripStop[]>([]);
+  const [loc, setLoc] = useState<VanLocation | null>(null);
+  const [code, setCode] = useState('');
+
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
+
+  const load = useCallback(async () => {
+    const { data: st } = await supabase.from('students').select('*').eq('id', id).single();
+    if (!st) return;
+    setStudent(st as Student);
+    const [{ data: sch }, { data: ovr }] = await Promise.all([
+      supabase.from('schedules').select('*').eq('student_id', id),
+      supabase.from('schedule_overrides').select('*').eq('student_id', id).gte('date', days[0]).lte('date', days[13]),
+    ]);
+    setSchedules((sch ?? []) as Schedule[]);
+    setOverrides((ovr ?? []) as Override[]);
+    if (st.van_id) {
+      const [{ data: v }, { data: tr }, { data: l }] = await Promise.all([
+        supabase.from('vans').select('*').eq('id', st.van_id).single(),
+        supabase.from('trips').select('*').eq('van_id', st.van_id).eq('date', day),
+        supabase.from('van_locations').select('*').eq('van_id', st.van_id).maybeSingle(),
+      ]);
+      setVan(v as Van | null);
+      setTrips((tr ?? []) as Trip[]);
+      setLoc((l as VanLocation | null) ?? null);
+      const tripIds = (tr ?? []).map((t) => t.id);
+      if (tripIds.length) {
+        const { data: sp } = await supabase.from('trip_stops').select('*').eq('student_id', id).in('trip_id', tripIds);
+        setStops((sp ?? []) as TripStop[]);
+      } else setStops([]);
+    }
+  }, [id, day, days]);
+
+  useEffect(() => { load(); }, [load]);
+
+  useRealtime(`child-${id}`, student?.van_id ? [
+    { table: 'trips', filter: `van_id=eq.${student.van_id}` },
+    { table: 'trip_stops', filter: `student_id=eq.${id}` },
+    { table: 'van_locations', filter: `van_id=eq.${student.van_id}` },
+  ] : [], (table, p) => {
+    if (table === 'van_locations' && p.new) setLoc(p.new as VanLocation);
+    else load();
+  }, !!student?.van_id);
+
+  const activeTrip = trips.find((t) => t.status === 'in_progress');
+  const shownTrip = activeTrip ?? [...trips].reverse().find((t) => t.status === 'completed');
+  const shownStop = shownTrip ? stops.find((s) => s.trip_id === shownTrip.id) : undefined;
+
+  async function linkVan() {
+    const { error } = await supabase.rpc('link_student_to_van', { p_student_id: id, p_code: code });
+    if (error) return notify('Não foi possível vincular', error.message);
+    setCode(''); load();
+  }
+
+  async function toggleRoutine(weekday: number, dir: Direction) {
+    const cur = schedules.find((s) => s.weekday === weekday);
+    const row = { student_id: id, weekday, to_school: cur?.to_school ?? false, to_home: cur?.to_home ?? false };
+    if (dir === 'to_school') row.to_school = !row.to_school; else row.to_home = !row.to_home;
+    const { error } = await supabase.from('schedules').upsert(row, { onConflict: 'student_id,weekday' });
+    if (error) return notify('Erro', error.message);
+    load();
+  }
+
+  async function toggleDay(date: string, dir: Direction) {
+    const now = attends(schedules, overrides, date, dir);
+    const routine = attends(schedules, [], date, dir);
+    try {
+      if (!now === routine) await clearOverride(id, date, dir);
+      else await setAttendance(id, date, dir, !now, uid);
+      load();
+    } catch (e) { notify('Erro', (e as Error).message); }
+  }
+
+  if (!student) return <View style={ui.screen}><Text>Carregando…</Text></View>;
+
+  const mapMarkers = [
+    { lat: student.home_lat, lng: student.home_lng, label: '🏠', color: colors.blue },
+    ...(van?.school_lat != null ? [{ lat: van.school_lat, lng: van.school_lng!, label: '🏫', color: colors.ok }] : []),
+  ];
+
+  return (
+    <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
+      <Text style={{ fontSize: 22, fontWeight: '700' }}>{student.name}</Text>
+      <Text style={ui.muted}>{student.home_address}</Text>
+
+      {!student.van_id ? (
+        <View style={ui.card}>
+          <Text style={ui.h2}>Vincular a uma van</Text>
+          <Text style={ui.muted}>Peça o código de convite ao motorista.</Text>
+          <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={code} onChangeText={setCode} />
+          <Pressable style={ui.button} onPress={linkVan}><Text style={ui.buttonText}>Vincular</Text></Pressable>
+        </View>
+      ) : (
+        <View style={ui.card}>
+          <Text style={ui.h2}>Hoje · {formatDay(day)}</Text>
+          <Text style={ui.muted}>Van: {van?.name ?? '…'}{van?.school_name ? ` · ${van.school_name}` : ''}</Text>
+          {shownTrip ? (
+            <>
+              <Text style={ui.muted}>{directionLabel[shownTrip.direction]} · {shownTrip.status === 'in_progress' ? 'em andamento' : 'concluída'}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: statusText(shownTrip, shownStop).color }}>
+                {statusText(shownTrip, shownStop).text}
+              </Text>
+            </>
+          ) : (
+            <Text style={ui.muted}>A viagem de hoje ainda não começou.</Text>
+          )}
+          {activeTrip && (
+            <LiveMap
+              state={{ markers: mapMarkers, route: [], van: loc ? { lat: loc.lat, lng: loc.lng } : null, fitKey: `${activeTrip.id}-${loc ? 'v' : 'n'}` }}
+            />
+          )}
+          {activeTrip && !loc && <Text style={ui.muted}>Aguardando o sinal de GPS da van…</Text>}
+        </View>
+      )}
+
+      <Text style={ui.h2}>Rotina semanal</Text>
+      <View style={ui.card}>
+        {weekdayShort.map((label, wd) => {
+          const s = schedules.find((x) => x.weekday === wd);
+          return (
+            <View key={wd} style={[ui.row, { alignItems: 'center' }]}>
+              <Text style={{ width: 44, fontWeight: '600' }}>{label}</Text>
+              {DIRS.map((dir) => {
+                const on = dir === 'to_school' ? !!s?.to_school : !!s?.to_home;
+                return (
+                  <Pressable key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive]} onPress={() => toggleRoutine(wd, dir)}>
+                    <Text style={on ? ui.chipTextActive : ui.chipText}>{dir === 'to_school' ? 'Ida' : 'Volta'}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          );
+        })}
+      </View>
+
+      <Text style={ui.h2}>Próximos dias</Text>
+      <Text style={ui.muted}>Toque para avisar que não vai, ou para adicionar um dia extra (ex.: evento escolar).</Text>
+      <View style={ui.card}>
+        {days.map((date) => (
+          <View key={date} style={[ui.row, { alignItems: 'center' }]}>
+            <Text style={{ width: 90, fontWeight: date === day ? '700' : '400' }}>{formatDay(date)}</Text>
+            {DIRS.map((dir) => {
+              const on = attends(schedules, overrides, date, dir);
+              const changed = on !== attends(schedules, [], date, dir);
+              return (
+                <Pressable key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive, changed && { borderColor: colors.blue, borderWidth: 2 }]}
+                  onPress={() => toggleDay(date, dir)}>
+                  <Text style={on ? ui.chipTextActive : ui.chipText}>
+                    {dir === 'to_school' ? 'Ida' : 'Volta'}{changed ? (on ? ' (extra)' : ' (não vai)') : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}

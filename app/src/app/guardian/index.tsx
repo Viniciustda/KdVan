@@ -1,16 +1,93 @@
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
-import { ui } from '../../lib/ui';
+import { supabase } from '../../lib/supabase';
+import { attends, setAttendance, clearOverride, type Override } from '../../lib/attendance';
+import { formatDay, today } from '../../lib/dates';
+import { notify, ui, colors } from '../../lib/ui';
+import type { Schedule, Student } from '../../lib/types';
 
-export default function Home() {
-  const { profile, signOut } = useAuth();
+type Row = { student: Student; schedules: Schedule[]; overrides: Override[] };
+
+export default function GuardianHome() {
+  const { profile, session } = useAuth();
+  const router = useRouter();
+  const [rows, setRows] = useState<Row[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const day = today();
+
+  const load = useCallback(async () => {
+    const { data: students } = await supabase.from('students').select('*').order('name');
+    const ids = (students ?? []).map((s) => s.id);
+    const [{ data: sch }, { data: ovr }] = ids.length
+      ? await Promise.all([
+          supabase.from('schedules').select('*').in('student_id', ids),
+          supabase.from('schedule_overrides').select('*').in('student_id', ids).eq('date', day),
+        ])
+      : [{ data: [] }, { data: [] }];
+    setRows((students ?? []).map((s) => ({
+      student: s as Student,
+      schedules: ((sch ?? []) as Schedule[]).filter((x) => x.student_id === s.id),
+      overrides: ((ovr ?? []) as Override[]).filter((x) => x.student_id === s.id),
+    })));
+  }, [day]);
+
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  async function toggleToday(r: Row) {
+    const going = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');
+    try {
+      for (const dir of ['to_school', 'to_home'] as const) {
+        await setAttendance(r.student.id, day, dir, !going, session!.user.id);
+      }
+      await load();
+    } catch (e) { notify('Erro', (e as Error).message); }
+  }
+
+  async function resetToday(r: Row) {
+    for (const dir of ['to_school', 'to_home'] as const) await clearOverride(r.student.id, day, dir);
+    await load();
+  }
+
   return (
-    <View style={ui.screen}>
-      <Text style={ui.title}>Meus filhos</Text>
-      <Text>Olá, {profile?.full_name}</Text>
-      <Pressable style={ui.button} onPress={signOut}>
-        <Text style={ui.buttonText}>Sair</Text>
+    <ScrollView
+      contentContainerStyle={ui.scroll}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+    >
+      <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
+      {rows.length === 0 && <Text style={ui.muted}>Nenhum filho cadastrado ainda.</Text>}
+      {rows.map((r) => {
+        const goes = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');
+        const hasOverride = r.overrides.length > 0;
+        const noRoutine = r.schedules.length === 0;
+        return (
+          <View key={r.student.id} style={ui.card}>
+            <Pressable onPress={() => router.push({ pathname: '/guardian/child/[id]', params: { id: r.student.id } })}>
+              <Text style={{ fontSize: 18, fontWeight: '700' }}>{r.student.name}</Text>
+              <Text style={ui.muted}>{r.student.home_address}</Text>
+              {!r.student.van_id && <Text style={{ color: colors.danger }}>Sem van vinculada — toque para vincular</Text>}
+            </Pressable>
+            <Text style={{ color: goes ? colors.ok : colors.danger, fontWeight: '600' }}>
+              {goes ? 'Hoje: vai' : noRoutine ? 'Hoje: sem rotina' : 'Hoje: não vai'}
+              {hasOverride ? ' (alterado por você)' : ''}
+            </Text>
+            <Pressable style={goes ? ui.buttonDanger : ui.button} onPress={() => toggleToday(r)}>
+              <Text style={goes ? ui.buttonDangerText : ui.buttonText}>
+                {goes ? 'Meu filho não vai hoje' : 'Meu filho vai hoje'}
+              </Text>
+            </Pressable>
+            {hasOverride && (
+              <Pressable style={ui.buttonSecondary} onPress={() => resetToday(r)}>
+                <Text style={ui.buttonSecondaryText}>Voltar à rotina</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+      <Pressable style={ui.button} onPress={() => router.push('/guardian/add-child')}>
+        <Text style={ui.buttonText}>+ Adicionar filho</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }

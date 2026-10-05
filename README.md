@@ -23,13 +23,15 @@ App para o transporte escolar por van: o pai acompanha o filho em tempo real e a
 ## Modelo de dados
 Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A presença do dia é calculada assim: `schedules` (rotina semanal) + `schedule_overrides` (exceções por data). A viagem gera `trip_stops` a partir disso.
 
-## Roadmap
-1. Auth e perfis (pai/motorista), vínculo por código de convite.
-2. Cadastro de aluno, endereço e rotina semanal.
-3. Botão "não vai hoje" e dias extras, com realtime para o motorista.
-4. Geração e otimização da rota; mapa do motorista.
-5. GPS em segundo plano e mapa ao vivo para o pai.
-6. Notificações push (buscado, chegou, van próxima).
+## Status
+- [x] Login e perfis (pai/motorista), vínculo da van por código de convite.
+- [x] Cadastro de van/escola e de filho (endereço geocodificado via Nominatim), rotina semanal.
+- [x] "Não vai hoje", dias específicos e dias extras; o motorista vê a mudança em tempo real.
+- [x] Rota otimizada (OSRM) recalculada automaticamente quando uma parada some; mapa Leaflet/OSM.
+- [x] Posição da van ao vivo para o pai; status do filho (buscado, a caminho, chegou).
+- [ ] GPS em segundo plano (exige development build com expo-task-manager).
+- [ ] Notificações push (buscado, chegou, van próxima).
+- [ ] Várias escolas por van, histórico de viagens, provedor de rotas pago em produção.
 
 ## Rodando
 ```bash

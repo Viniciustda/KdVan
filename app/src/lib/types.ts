@@ -1,0 +1,26 @@
+export type Direction = 'to_school' | 'to_home';
+export type StopStatus = 'pending' | 'picked_up' | 'dropped_off' | 'skipped';
+export type TripStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+
+export type Van = {
+  id: string; driver_id: string; name: string; plate: string | null; invite_code: string;
+  school_name: string | null; school_address: string | null;
+  school_lat: number | null; school_lng: number | null;
+};
+export type Student = {
+  id: string; guardian_id: string; van_id: string | null; name: string;
+  home_address: string; home_lat: number; home_lng: number;
+};
+export type Schedule = { id: string; student_id: string; weekday: number; to_school: boolean; to_home: boolean };
+export type Trip = { id: string; van_id: string; date: string; direction: Direction; status: TripStatus };
+export type TripStop = {
+  id: string; trip_id: string; student_id: string; position: number;
+  status: StopStatus; eta: string | null; completed_at: string | null;
+};
+export type VanLocation = { van_id: string; lat: number; lng: number; heading: number | null; updated_at: string };
+export type LatLng = { lat: number; lng: number };
+
+export const directionLabel: Record<Direction, string> = {
+  to_school: 'Ida (casa → escola)',
+  to_home: 'Volta (escola → casa)',
+};
