@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet } from 'react-native';
 
 export const ui = StyleSheet.create({
   screen: { flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
@@ -14,3 +14,8 @@ export const ui = StyleSheet.create({
   chipText: { color: '#344054' },
   chipTextActive: { color: '#000', fontWeight: '700' },
 });
+
+export function notify(title: string, message?: string) {
+  if (Platform.OS === 'web') window.alert(message ? `${title}\n${message}` : title);
+  else Alert.alert(title, message);
+}

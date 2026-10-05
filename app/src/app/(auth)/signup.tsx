@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth, type Role } from '../../lib/auth';
-import { ui } from '../../lib/ui';
+import { notify, ui } from '../../lib/ui';
 
 export default function Signup() {
   const { signUp } = useAuth();
@@ -15,13 +15,13 @@ export default function Signup() {
 
   async function submit() {
     if (!fullName.trim() || !email.trim() || password.length < 6) {
-      Alert.alert('Preencha nome, e-mail e uma senha de pelo menos 6 caracteres');
+      notify('Preencha nome, e-mail e uma senha de pelo menos 6 caracteres');
       return;
     }
     setBusy(true);
     const err = await signUp({ email: email.trim(), password, fullName: fullName.trim(), role, phone: phone.trim() || undefined });
     setBusy(false);
-    if (err) Alert.alert('Não foi possível criar a conta', err);
+    if (err) notify('Não foi possível criar a conta', err);
   }
 
   return (

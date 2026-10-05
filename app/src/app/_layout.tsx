@@ -8,18 +8,16 @@ function Gate() {
   const { session, profile, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const group = segments[0] as string | undefined;
 
   useEffect(() => {
     if (loading) return;
-    const group = segments[0];
     if (!session) {
       if (group !== '(auth)') router.replace('/login');
-    } else if (profile) {
-      const home = profile.role === 'driver' ? '/(driver)' : '/(guardian)';
-      const expected = profile.role === 'driver' ? '(driver)' : '(guardian)';
-      if (group !== expected) router.replace(home);
+    } else if (profile && group !== profile.role) {
+      router.replace(profile.role === 'driver' ? '/driver' : '/guardian');
     }
-  }, [session, profile, loading, segments, router]);
+  }, [session, profile, loading, group, router]);
 
   if (loading) {
     return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" /></View>;

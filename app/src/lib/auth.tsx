@@ -22,7 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.warn('profile fetch failed', error);
       setSession(data.session);
       if (!data.session) setLoading(false);
     });
@@ -37,7 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    supabase.from('profiles').select('*').eq('id', userId).single().then(({ data }) => {
+    supabase.from('profiles').select('*').eq('id', userId).single().then(({ data, error }) => {
+      if (error) console.warn('profile fetch failed', error);
       if (cancelled) return;
       setProfile(data as Profile | null);
       setLoading(false);

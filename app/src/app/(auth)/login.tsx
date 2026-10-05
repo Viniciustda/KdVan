@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '../../lib/auth';
-import { ui } from '../../lib/ui';
+import { notify, ui } from '../../lib/ui';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -14,7 +14,7 @@ export default function Login() {
     setBusy(true);
     const err = await signIn(email.trim(), password);
     setBusy(false);
-    if (err) Alert.alert('Não foi possível entrar', err);
+    if (err) notify('Não foi possível entrar', err);
   }
 
   return (
