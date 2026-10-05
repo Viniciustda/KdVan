@@ -12,6 +12,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (p: { email: string; password: string; fullName: string; role: Role; phone?: string }) => Promise<string | null>;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 };
 
 const Ctx = createContext<AuthState | null>(null);
@@ -61,6 +62,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return error?.message ?? null;
     },
     signOut: async () => { await supabase.auth.signOut(); },
+    refreshProfile: async () => {
+      if (!userId) return;
+      const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
+      if (data) setProfile(data as Profile);
+    },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

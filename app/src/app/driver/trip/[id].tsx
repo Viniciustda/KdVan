@@ -211,6 +211,12 @@ export default function TripScreen() {
     load();
   }
 
+  async function sendNotice(message: string) {
+    const { data, error } = await supabase.rpc('notify_trip_guardians', { p_trip: id, p_message: message });
+    if (error) return notify('Erro', error.message);
+    notify('Aviso enviado', `${data} responsável(is) avisado(s).`);
+  }
+
   async function finish() {
     const { error } = await supabase.rpc('finish_trip', { p_trip: id });
     if (error) return notify('Erro', error.message);
@@ -241,6 +247,15 @@ export default function TripScreen() {
         <Pressable style={[ui.buttonSecondary, { flex: 1 }, simulating && { borderColor: colors.blue }]} onPress={() => setSimulating((v) => !v)}>
           <Text style={ui.buttonSecondaryText}>{simulating ? 'Parar simulação' : 'Simular GPS'}</Text>
         </Pressable>
+      </View>
+
+      <Text style={ui.h2}>Avisar os pais</Text>
+      <View style={[ui.row, { flexWrap: 'wrap' }]}>
+        {['Atraso de 10 minutos', 'Atraso de 20 minutos', 'Trânsito intenso, chegaremos atrasados'].map((m) => (
+          <Pressable key={m} style={ui.chipSmall} onPress={() => sendNotice(m)}>
+            <Text style={ui.chipText}>{m}</Text>
+          </Pressable>
+        ))}
       </View>
 
       <Text style={ui.h2}>{pickupVerb} ({pending.length})</Text>

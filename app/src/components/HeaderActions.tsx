@@ -5,8 +5,8 @@ import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { useRealtime } from '../lib/useRealtime';
 
-export function HeaderActions({ href }: { href: '/guardian/notifications' | '/driver/notifications' }) {
-  const { session, signOut } = useAuth();
+export function HeaderActions({ href, settings }: { href: '/guardian/notifications' | '/driver/notifications'; settings: '/guardian/settings' | '/driver/settings' }) {
+  const { session } = useAuth();
   const router = useRouter();
   const uid = session!.user.id;
   const [unread, setUnread] = useState(0);
@@ -23,7 +23,7 @@ export function HeaderActions({ href }: { href: '/guardian/notifications' | '/dr
       <Pressable onPress={() => router.push(href)}>
         <Text style={{ fontSize: 18 }}>🔔{unread > 0 ? ` ${unread}` : ''}</Text>
       </Pressable>
-      <Pressable onPress={signOut}><Text style={{ color: '#1d4ed8' }}>Sair</Text></Pressable>
+      <Pressable onPress={() => router.push(settings)}><Text style={{ fontSize: 18 }}>⚙️</Text></Pressable>
     </View>
   );
 }

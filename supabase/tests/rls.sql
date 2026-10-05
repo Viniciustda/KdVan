@@ -112,6 +112,18 @@ begin
   perform pg_temp.as_user(c.g_id);
   select count(*) into n from van_locations where van_id = c.van_id; perform pg_temp.check('pai vê a van com viagem em andamento', n = 1);
 
+  -- 6b. edição do próprio perfil: nome pode, papel não, perfil alheio não
+  perform pg_temp.as_user(outg);
+  update profiles set full_name = 'Novo Nome' where id = outg; get diagnostics n = row_count;
+  perform pg_temp.check('pai edita o próprio nome', n = 1);
+  perform pg_temp.as_user(outg);
+  failed := false;
+  begin update profiles set role = 'driver' where id = outg; get diagnostics n = row_count; failed := n = 0; exception when others then failed := true; end;
+  perform pg_temp.check('pai não vira motorista', failed);
+  perform pg_temp.as_user(outg);
+  update profiles set full_name = 'hack' where id = c.g_id; get diagnostics n = row_count;
+  perform pg_temp.check('pai não edita perfil alheio', n = 0);
+
   -- 7. anônimo não vê nada
   reset role;
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);

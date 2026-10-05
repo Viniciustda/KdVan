@@ -55,6 +55,7 @@ export default function ChildScreen() {
   const [stops, setStops] = useState<TripStop[]>([]);
   const [loc, setLoc] = useState<VanLocation | null>(null);
   const [code, setCode] = useState('');
+  const [history, setHistory] = useState<{ id: string; status: string; completed_at: string | null; trips: { date: string; direction: Direction } }[]>([]);
 
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
 
@@ -69,6 +70,9 @@ export default function ChildScreen() {
     ]);
     setSchool((sc as School | null) ?? null);
     setKnown((all ?? []) as School[]);
+    supabase.from('trip_stops').select('id, status, completed_at, trips(date, direction)').eq('student_id', id)
+      .in('status', ['picked_up', 'dropped_off']).order('completed_at', { ascending: false }).limit(12)
+      .then(({ data }) => setHistory((data ?? []) as any));
     const [{ data: sch }, { data: ovr }] = await Promise.all([
       supabase.from('schedules').select('*').eq('student_id', id),
       supabase.from('schedule_overrides').select('*').eq('student_id', id).gte('date', days[0]).lte('date', days[13]),
@@ -268,6 +272,22 @@ export default function ChildScreen() {
           </View>
         ))}
       </View>
+      {history.length > 0 && (
+        <>
+          <Text style={ui.h2}>Histórico recente</Text>
+          <View style={ui.card}>
+            {history.map((h) => (
+              <Text key={h.id}>
+                {formatDay(h.trips.date)} · {h.trips.direction === 'to_school' ? 'Ida' : 'Volta'} ·{' '}
+                {h.status === 'dropped_off'
+                  ? (h.trips.direction === 'to_school' ? 'chegou na escola' : 'chegou em casa') + ' às ' + formatTime(h.completed_at)
+                  : 'a bordo desde ' + formatTime(h.completed_at)}
+              </Text>
+            ))}
+          </View>
+        </>
+      )}
+
       <Text style={ui.h2}>Gerenciar</Text>
       {student.van_id && (
         <Pressable style={ui.buttonSecondary} onPress={unlink}><Text style={ui.buttonSecondaryText}>Desvincular da van</Text></Pressable>

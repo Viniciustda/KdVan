@@ -32,7 +32,7 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Avisos no app e push (buscado, chegou, van chegando, pai cancelou) — o push exige development build + `eas init`.
 - [x] GPS em segundo plano implementado (expo-task-manager); só testável em development build.
 - [x] Várias escolas por van: cada aluno tem a sua; rota em duas fases (buscas, depois entregas) respeitando o horário das escolas.
-- [x] Histórico de viagens.
+- [x] Histórico de viagens, aviso de atraso do motorista, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
 - [ ] Provedor de rotas/geocodificação pago em produção.
 
 ## Testar no celular com GPS em segundo plano e push
@@ -44,7 +44,7 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
-Regras de acesso do banco (21 verificações, revertidas no fim): `supabase db query --linked -f supabase/tests/rls.sql`.
+Banco (24 + 9 verificações, revertidas no fim): `supabase db query --linked -f supabase/tests/rls.sql` e `.../privacy.sql`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 
