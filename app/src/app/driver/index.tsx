@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { useRealtime } from '../../lib/useRealtime';
-import { formatDay, today } from '../../lib/dates';
+import { addDays, formatDay, toDateStr, today } from '../../lib/dates';
 import { confirmAction, notify, ui, colors } from '../../lib/ui';
 import { directionLabel, type Direction, type Trip, type Van } from '../../lib/types';
 
@@ -14,7 +14,10 @@ type RosterRow = { student_id: string; name: string; home_address: string; to_sc
 export default function DriverHome() {
   const { session, profile } = useAuth();
   const router = useRouter();
-  const day = today();
+  const realToday = today();
+  const [day, setDay] = useState(realToday);
+  const days = Array.from({ length: 7 }, (_, i) => toDateStr(addDays(new Date(), i)));
+  const isToday = day === realToday;
   const [van, setVan] = useState<Van | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -82,11 +85,19 @@ export default function DriverHome() {
     );
   }
 
-  const tripFor = (d: Direction) => trips.find((t) => t.direction === d);
+  const tripFor = (d: Direction) => (isToday ? trips.find((t) => t.direction === d) : undefined);
 
   return (
     <ScrollView contentContainerStyle={ui.scroll}>
-      <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
+      <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(realToday)}.</Text>
+      <View style={[ui.row, { flexWrap: 'wrap' }]}>
+        {days.map((d, i) => (
+          <Pressable key={d} style={[ui.chipSmall, d === day && ui.chipActive]} onPress={() => setDay(d)}>
+            <Text style={d === day ? ui.chipTextActive : ui.chipText}>{i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {!isToday && <Text style={ui.muted}>Planejamento de {formatDay(day)}: só visualização. A viagem só pode ser iniciada no próprio dia.</Text>}
       <View style={ui.card}>
         <Text style={{ fontSize: 18, fontWeight: '700' }}>{van.name}{van.plate ? ` · ${van.plate}` : ''}</Text>
         <Text style={ui.muted}>Escolas: {[...new Set(roster.map((r) => r.school_name).filter(Boolean))].join(', ') || 'nenhuma ainda'}</Text>
@@ -99,11 +110,11 @@ export default function DriverHome() {
         return (
           <View key={dir} style={ui.card}>
             <Text style={ui.h2}>{directionLabel[dir]}</Text>
-            <Text style={ui.muted}>{going.length} aluno(s) hoje</Text>
+            <Text style={ui.muted}>{going.length} aluno(s) {isToday ? 'hoje' : 'neste dia'}</Text>
             {going.map((r) => (
               <Text key={r.student_id}>• {r.name} <Text style={ui.muted}>— {r.home_address.split(',').slice(0, 2).join(',')}</Text></Text>
             ))}
-            {trip?.status === 'completed' ? (
+            {!isToday ? null : trip?.status === 'completed' ? (
               <Text style={{ color: colors.ok, fontWeight: '600' }}>Viagem concluída ✓</Text>
             ) : (
               <Pressable style={[ui.button, going.length === 0 && !trip && ui.disabled]} disabled={going.length === 0 && !trip} onPress={() => start(dir)}>
@@ -121,7 +132,7 @@ export default function DriverHome() {
           <Text style={{ fontWeight: '700' }}>{r.name}</Text>
           <Text style={ui.muted}>{r.home_address}</Text>
           <Text style={ui.muted}>Escola: {r.school_name ?? 'não definida'}</Text>
-          <Text>Hoje: ida {r.to_school ? '✅' : '❌'} · volta {r.to_home ? '✅' : '❌'}</Text>
+          <Text>{isToday ? 'Hoje' : formatDay(day)}: ida {r.to_school ? '✅' : '❌'} · volta {r.to_home ? '✅' : '❌'}</Text>
           <Text style={ui.muted}>Responsável: {r.guardian_name}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
           <View style={ui.row}>
             {r.guardian_phone && (

@@ -10,7 +10,8 @@ export type PlannedRoute = {
   totalSeconds: number;
 };
 
-const OSRM = 'https://router.project-osrm.org';
+// Servidor demo gratuito (só para desenvolvimento). Em produção, aponte para um OSRM próprio ou compatível.
+const OSRM = (process.env.EXPO_PUBLIC_OSRM_URL ?? 'https://router.project-osrm.org').replace(/\/$/, '');
 
 /**
  * Otimiza a ordem das paradas (problema do caixeiro viajante) com o OSRM.

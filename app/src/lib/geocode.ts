@@ -3,9 +3,10 @@ import type { LatLng } from './types';
 
 export type GeoResult = LatLng & { label: string };
 
-// Nominatim (OpenStreetMap): gratuito, sem chave. Trocar por Google/Mapbox em produção.
+// Nominatim (OpenStreetMap): gratuito, sem chave, uso leve. Em produção, use instância própria ou compatível.
+const NOMINATIM = (process.env.EXPO_PUBLIC_NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org').replace(/\/$/, '');
 export async function geocode(query: string): Promise<GeoResult[]> {
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(query)}`;
+  const url = `${NOMINATIM}/search?format=jsonv2&limit=5&countrycodes=br&q=${encodeURIComponent(query)}`;
   const res = await netFetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
   if (!res.ok) throw new Error('Falha ao buscar o endereço');
   const rows = (await res.json()) as { lat: string; lon: string; display_name: string }[];
