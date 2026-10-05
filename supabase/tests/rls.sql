@@ -132,7 +132,12 @@ begin
   reset role;
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   execute 'set local role anon';
-  select count(*) into n from students;                     perform pg_temp.check('anônimo não vê alunos', n = 0);
+  failed := false;
+  begin select count(*) into n from students; failed := n = 0; exception when others then failed := true; end;
+  perform pg_temp.check('anônimo não vê alunos (erro ou vazio)', failed);
+  failed := false;
+  begin perform start_trip(c.van_id, current_date, 'to_school'); exception when others then failed := true; end;
+  perform pg_temp.check('anônimo não executa RPCs', failed);
 end $$;
 
 reset role;

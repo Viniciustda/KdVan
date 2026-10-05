@@ -6,6 +6,7 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
 - Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (54 verificações).
 - Limite de tentativas de código de convite (10 erros / 15 min por usuário).
 - Exclusão de conta em cascata; localização da van apagada ao fim da viagem.
+- Funções auxiliares em schema `private` (não expostas pela API); anônimo não executa RPCs. `supabase db advisors --linked` sem alertas de segurança além dos RPCs intencionais.
 - CI (GitHub Actions): tipos + testes do app a cada push.
 
 ## Antes de publicar
@@ -25,9 +26,10 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
 5. **Privacidade (LGPD)**: o app trata dados de menores e localização. Publique política de privacidade
    e termos de uso, e descreva a coleta de localização em segundo plano nas lojas (as duas lojas exigem).
    Considere o consentimento do responsável legal do aluno e a base legal para o motorista ver os dados.
-6. **Chaves**: apenas a chave `anon` vai no app. Nunca a `service_role`. Rode `supabase db advisors`
+6. **Senhas vazadas**: ative "Leaked password protection" em Authentication → Providers → Email (requer plano Pro).
+7. **Chaves**: apenas a chave `anon` vai no app. Nunca a `service_role`. Rode `supabase db advisors`
    (ou o "Advisors" do painel) e corrija os avisos.
-7. **Observabilidade**: adicionar captura de erros (ex.: Sentry) e alertas de falha de push.
+8. **Observabilidade**: adicionar captura de erros (ex.: Sentry) e alertas de falha de push.
 
 ## Limites conhecidos
 - Uma van usa uma rota por viagem calculada no aparelho do motorista (sem servidor de otimização).
