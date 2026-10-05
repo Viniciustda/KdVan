@@ -5,12 +5,10 @@ import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { useRealtime } from '../../lib/useRealtime';
 import { formatDay, today } from '../../lib/dates';
-import { AddressPicker } from '../../components/AddressPicker';
 import { confirmAction, notify, ui, colors } from '../../lib/ui';
 import { directionLabel, type Direction, type Trip, type Van } from '../../lib/types';
-import type { GeoResult } from '../../lib/geocode';
 
-type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean; guardian_name: string; guardian_phone: string | null };
+type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean; guardian_name: string; guardian_phone: string | null; school_name: string | null };
 
 export default function DriverHome() {
   const { session, profile } = useAuth();
@@ -24,8 +22,6 @@ export default function DriverHome() {
 
   const [name, setName] = useState('');
   const [plate, setPlate] = useState('');
-  const [schoolName, setSchoolName] = useState('');
-  const [school, setSchool] = useState<GeoResult | null>(null);
 
   const load = useCallback(async () => {
     const { data: v } = await supabase.from('vans').select('*').eq('driver_id', session!.user.id).maybeSingle();
@@ -49,10 +45,9 @@ export default function DriverHome() {
   ] : [], () => load(), !!van);
 
   async function createVan() {
-    if (!name.trim() || !schoolName.trim() || !school) return notify('Informe o nome da van, o nome da escola e busque o endereço da escola');
+    if (!name.trim()) return notify('Informe o nome da van');
     const { error } = await supabase.from('vans').insert({
       driver_id: session!.user.id, name: name.trim(), plate: plate.trim() || null,
-      school_name: schoolName.trim(), school_address: school.label, school_lat: school.lat, school_lng: school.lng,
     });
     if (error) return notify('Erro ao criar a van', error.message);
     load();
@@ -80,9 +75,6 @@ export default function DriverHome() {
         <Text style={ui.title}>Cadastre sua van</Text>
         <TextInput style={ui.input} placeholder="Nome da van (ex.: Van do João)" value={name} onChangeText={setName} />
         <TextInput style={ui.input} placeholder="Placa (opcional)" autoCapitalize="characters" value={plate} onChangeText={setPlate} />
-        <Text style={ui.h2}>Escola atendida</Text>
-        <TextInput style={ui.input} placeholder="Nome da escola" value={schoolName} onChangeText={setSchoolName} />
-        <AddressPicker placeholder="Endereço da escola" value={school} onChange={setSchool} />
         <Pressable style={ui.button} onPress={createVan}><Text style={ui.buttonText}>Criar van</Text></Pressable>
       </ScrollView>
     );
@@ -95,7 +87,7 @@ export default function DriverHome() {
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
       <View style={ui.card}>
         <Text style={{ fontSize: 18, fontWeight: '700' }}>{van.name}{van.plate ? ` · ${van.plate}` : ''}</Text>
-        <Text style={ui.muted}>Escola: {van.school_name}</Text>
+        <Text style={ui.muted}>Escolas: {[...new Set(roster.map((r) => r.school_name).filter(Boolean))].join(', ') || 'nenhuma ainda'}</Text>
         <Text>Código de convite para os pais: <Text style={{ fontWeight: '800' }} selectable>{van.invite_code}</Text></Text>
       </View>
 
@@ -126,6 +118,7 @@ export default function DriverHome() {
         <View key={r.student_id} style={ui.card}>
           <Text style={{ fontWeight: '700' }}>{r.name}</Text>
           <Text style={ui.muted}>{r.home_address}</Text>
+          <Text style={ui.muted}>Escola: {r.school_name ?? 'não definida'}</Text>
           <Text>Hoje: ida {r.to_school ? '✅' : '❌'} · volta {r.to_home ? '✅' : '❌'}</Text>
           <Text style={ui.muted}>Responsável: {r.guardian_name}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
           <View style={ui.row}>

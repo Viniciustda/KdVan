@@ -31,7 +31,9 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Posição da van ao vivo para o pai; status do filho (buscado, a caminho, chegou).
 - [x] Avisos no app e push (buscado, chegou, van chegando, pai cancelou) — o push exige development build + `eas init`.
 - [x] GPS em segundo plano implementado (expo-task-manager); só testável em development build.
-- [ ] Várias escolas por van, histórico de viagens, provedor de rotas pago em produção.
+- [x] Várias escolas por van: cada aluno tem a sua; rota em duas fases (buscas, depois entregas) respeitando o horário das escolas.
+- [x] Histórico de viagens.
+- [ ] Provedor de rotas/geocodificação pago em produção.
 
 ## Testar no celular com GPS em segundo plano e push
 Expo Go não suporta GPS em segundo plano nem push em todas as plataformas. Para isso, gere um development build:

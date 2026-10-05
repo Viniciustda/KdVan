@@ -39,3 +39,40 @@ describe('planRoute', () => {
     await expect(planRoute(p(0), [p(1)])).rejects.toThrow('sem rota');
   });
 });
+
+import { planTrip, routeInOrder, DWELL_SECONDS } from '../route';
+
+describe('planTrip (várias escolas)', () => {
+  const p = (n: number) => ({ lat: -23 - n / 100, lng: -46 - n / 100 });
+
+  it('busca primeiro, entrega depois, somando as esperas nos ETAs', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url);
+      // fase A (trip): entradas [start, h1, h2]; visita h2 antes de h1. legs 10 e 20
+      if (url.includes('/trip/')) {
+        return { json: async () => ({ code: 'Ok', waypoints: [{ waypoint_index: 0 }, { waypoint_index: 2 }, { waypoint_index: 1 }],
+          trips: [{ duration: 30, legs: [{ duration: 10 }, { duration: 20 }], geometry: { coordinates: [[-46.1, -23.1]] } }] }) };
+      }
+      // fase B (route): ordem fixa de escolas, legs 5 e 7
+      return { json: async () => ({ code: 'Ok', routes: [{ duration: 12, legs: [{ duration: 5 }, { duration: 7 }], geometry: { coordinates: [[-46.2, -23.2]] } }] }) };
+    }));
+    const plan = await planTrip(p(0), [p(1), p(2)], [p(3), p(4)], { fixedDropoffOrder: true });
+    expect(plan.pickupOrder).toEqual([1, 0]);
+    expect(plan.pickupEta).toEqual([30 + DWELL_SECONDS, 10]);
+    const afterA = 30 + 2 * DWELL_SECONDS;
+    expect(plan.dropoffOrder).toEqual([0, 1]);
+    expect(plan.dropoffEta).toEqual([afterA + 5, afterA + 12 + DWELL_SECONDS]);
+    expect(plan.geometry).toHaveLength(2);
+    // a fase B parte do último ponto de busca (h1 = índice 0 => p(1))
+    expect(calls[1]).toContain(`${p(1).lng},${p(1).lat};`);
+  });
+
+  it('routeInOrder preserva a ordem informada', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ json: async () => ({ code: 'Ok',
+      routes: [{ duration: 9, legs: [{ duration: 4 }, { duration: 5 }], geometry: { coordinates: [] } }] }) })));
+    const r = await routeInOrder(p(0), [p(1), p(2)]);
+    expect(r.order).toEqual([0, 1]);
+    expect(r.etaSeconds).toEqual([4, 9]);
+  });
+});

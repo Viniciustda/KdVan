@@ -7,22 +7,31 @@ import { useRealtime } from '../../../lib/useRealtime';
 import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
 import { addDays, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
+import { SchoolPicker, emptySchool, resolveSchoolId, schoolError, type SchoolInput } from '../../../components/SchoolPicker';
 import { confirmAction, notify, ui, colors } from '../../../lib/ui';
-import { directionLabel, type Direction, type Schedule, type Student, type Trip, type TripStop, type Van, type VanLocation } from '../../../lib/types';
+import { directionLabel, type Direction, type Schedule, type Student, type School, type Trip, type TripStop, type Van, type VanLocation } from '../../../lib/types';
 
 const DIRS: Direction[] = ['to_school', 'to_home'];
 
 function statusText(trip: Trip, stop: TripStop | undefined): { text: string; color: string } {
   if (!stop) return { text: 'Seu filho não está nesta viagem', color: colors.muted };
-  const eta = stop.eta ? ` · chegada prevista ${formatTime(stop.eta)}` : '';
   if (stop.status === 'skipped') return { text: 'Seu filho não vai nesta viagem', color: colors.muted };
-  if (trip.direction === 'to_school') {
-    if (stop.status === 'pending') return { text: `Van a caminho da sua casa${eta}`, color: colors.blue };
-    if (stop.status === 'picked_up') return { text: `Seu filho foi buscado às ${formatTime(stop.completed_at)} e está a caminho da escola`, color: colors.ok };
-    return { text: `Seu filho chegou na escola às ${formatTime(stop.completed_at)}`, color: colors.ok };
+  const toSchool = trip.direction === 'to_school';
+  if (stop.status === 'pending') {
+    const eta = stop.eta ? ` · previsto para ${formatTime(stop.eta)}` : '';
+    return toSchool
+      ? { text: `Van a caminho da sua casa${eta}`, color: colors.blue }
+      : { text: `Aguardando a van na escola${eta}`, color: colors.blue };
   }
-  if (stop.status === 'dropped_off') return { text: `Seu filho chegou em casa às ${formatTime(stop.completed_at)}`, color: colors.ok };
-  return { text: `Seu filho saiu da escola e está a caminho de casa${eta}`, color: colors.blue };
+  if (stop.status === 'picked_up') {
+    const eta = stop.dropoff_eta ? ` · chegada prevista ${formatTime(stop.dropoff_eta)}` : '';
+    return toSchool
+      ? { text: `Seu filho foi buscado às ${formatTime(stop.completed_at)} e está a caminho da escola${eta}`, color: colors.ok }
+      : { text: `Seu filho saiu da escola às ${formatTime(stop.completed_at)} e está a caminho de casa${eta}`, color: colors.ok };
+  }
+  return toSchool
+    ? { text: `Seu filho chegou na escola às ${formatTime(stop.completed_at)}`, color: colors.ok }
+    : { text: `Seu filho chegou em casa às ${formatTime(stop.completed_at)}`, color: colors.ok };
 }
 
 export default function ChildScreen() {
@@ -34,6 +43,11 @@ export default function ChildScreen() {
 
   const [student, setStudent] = useState<Student | null>(null);
   const [van, setVan] = useState<Van | null>(null);
+  const [school, setSchool] = useState<School | null>(null);
+  const [editSchool, setEditSchool] = useState(false);
+  const [schoolInput, setSchoolInput] = useState<SchoolInput>(emptySchool);
+  const [known, setKnown] = useState<School[]>([]);
+  const [times, setTimes] = useState({ start: '', end: '' });
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [overrides, setOverrides] = useState<Override[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -47,6 +61,13 @@ export default function ChildScreen() {
     const { data: st } = await supabase.from('students').select('*').eq('id', id).single();
     if (!st) return;
     setStudent(st as Student);
+    setTimes({ start: (st.school_start ?? '').slice(0, 5), end: (st.school_end ?? '').slice(0, 5) });
+    const [{ data: sc }, { data: all }] = await Promise.all([
+      st.school_id ? supabase.from('schools').select('*').eq('id', st.school_id).maybeSingle() : Promise.resolve({ data: null }),
+      supabase.from('schools').select('*').order('name'),
+    ]);
+    setSchool((sc as School | null) ?? null);
+    setKnown((all ?? []) as School[]);
     const [{ data: sch }, { data: ovr }] = await Promise.all([
       supabase.from('schedules').select('*').eq('student_id', id),
       supabase.from('schedule_overrides').select('*').eq('student_id', id).gte('date', days[0]).lte('date', days[13]),
@@ -107,6 +128,19 @@ export default function ChildScreen() {
     });
   }
 
+  async function saveSchool() {
+    const err = schoolError(schoolInput);
+    if (err) return notify(err);
+    try {
+      const school_id = await resolveSchoolId(schoolInput);
+      const { error } = await supabase.from('students').update({
+        school_id, school_start: schoolInput.start || null, school_end: schoolInput.end || null,
+      }).eq('id', id);
+      if (error) throw error;
+      setEditSchool(false); load();
+    } catch (e) { notify('Erro', (e as Error).message); }
+  }
+
   async function toggleRoutine(weekday: number, dir: Direction) {
     const cur = schedules.find((s) => s.weekday === weekday);
     const row = { student_id: id, weekday, to_school: cur?.to_school ?? false, to_home: cur?.to_home ?? false };
@@ -130,13 +164,36 @@ export default function ChildScreen() {
 
   const mapMarkers = [
     { lat: student.home_lat, lng: student.home_lng, label: '🏠', color: colors.blue },
-    ...(van?.school_lat != null ? [{ lat: van.school_lat, lng: van.school_lng!, label: '🏫', color: colors.ok }] : []),
+    ...(school ? [{ lat: school.lat, lng: school.lng, label: '🏫', color: colors.ok }] : []),
   ];
 
   return (
     <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
       <Text style={{ fontSize: 22, fontWeight: '700' }}>{student.name}</Text>
       <Text style={ui.muted}>{student.home_address}</Text>
+
+      <View style={ui.card}>
+        <Text style={ui.h2}>Escola</Text>
+        {!editSchool ? (
+          <>
+            <Text style={{ fontWeight: '600' }}>{school?.name ?? 'Sem escola definida'}</Text>
+            {school?.address && <Text style={ui.muted}>{school.address}</Text>}
+            {(times.start || times.end) && <Text style={ui.muted}>Entrada {times.start || '—'} · Saída {times.end || '—'}</Text>}
+            <Pressable style={ui.buttonSecondary} onPress={() => {
+              setSchoolInput({ ...emptySchool, existing: school, start: times.start, end: times.end });
+              setEditSchool(true);
+            }}>
+              <Text style={ui.buttonSecondaryText}>{school ? 'Alterar escola' : 'Definir escola'}</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <SchoolPicker value={schoolInput} known={known} onChange={setSchoolInput} />
+            <Pressable style={ui.button} onPress={saveSchool}><Text style={ui.buttonText}>Salvar escola</Text></Pressable>
+            <Pressable style={ui.buttonSecondary} onPress={() => setEditSchool(false)}><Text style={ui.buttonSecondaryText}>Cancelar</Text></Pressable>
+          </>
+        )}
+      </View>
 
       {!student.van_id ? (
         <View style={ui.card}>
@@ -148,7 +205,7 @@ export default function ChildScreen() {
       ) : (
         <View style={ui.card}>
           <Text style={ui.h2}>Hoje · {formatDay(day)}</Text>
-          <Text style={ui.muted}>Van: {van?.name ?? '…'}{van?.school_name ? ` · ${van.school_name}` : ''}</Text>
+          <Text style={ui.muted}>Van: {van?.name ?? '…'}</Text>
           {shownTrip ? (
             <>
               <Text style={ui.muted}>{directionLabel[shownTrip.direction]} · {shownTrip.status === 'in_progress' ? 'em andamento' : 'concluída'}</Text>

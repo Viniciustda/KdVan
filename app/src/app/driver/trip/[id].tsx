@@ -1,18 +1,55 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Platform } from 'react-native';
 import * as Location from 'expo-location';
-import { startTracking, stopTracking } from '../../../lib/tracking';
 import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
-import { planRoute } from '../../../lib/route';
+import { planTrip } from '../../../lib/route';
+import { startTracking, stopTracking } from '../../../lib/tracking';
 import { formatTime } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
 import { notify, ui, colors } from '../../../lib/ui';
 import { directionLabel, type LatLng, type Trip, type TripStop, type Van } from '../../../lib/types';
 
-type Stop = TripStop & { students: { name: string; home_address: string; home_lat: number; home_lng: number } };
+type Stop = TripStop & {
+  students: {
+    name: string; home_address: string; home_lat: number; home_lng: number;
+    school_start: string | null; school_end: string | null;
+    schools: { name: string; address: string | null; lat: number; lng: number } | null;
+  };
+};
+
+type Place = { key: string; label: string; kind: 'home' | 'school'; lat: number; lng: number };
+type Group = { place: Place; stops: Stop[] };
+
+const round = (n: number) => n.toFixed(4);
+
+function homePlace(s: Stop): Place {
+  const st = s.students;
+  return { key: `h:${round(st.home_lat)},${round(st.home_lng)}:${s.student_id}`, label: st.name, kind: 'home', lat: st.home_lat, lng: st.home_lng };
+}
+function schoolPlace(s: Stop): Place {
+  const sc = s.students.schools;
+  if (!sc) return { ...homePlace(s), label: `${s.students.name} (escola não definida)` };
+  return { key: `s:${round(sc.lat)},${round(sc.lng)}`, label: sc.name, kind: 'school', lat: sc.lat, lng: sc.lng };
+}
+
+function group(stops: Stop[], placeOf: (s: Stop) => Place): Group[] {
+  const map = new Map<string, Group>();
+  for (const s of stops) {
+    const p = placeOf(s);
+    const g = map.get(p.key) ?? { place: p, stops: [] };
+    g.stops.push(s);
+    map.set(p.key, g);
+  }
+  return [...map.values()];
+}
+
+/** Menor horário (HH:MM) entre os alunos do grupo, ou null se algum não tiver. */
+function groupTime(g: Group, field: 'school_start' | 'school_end'): string | null {
+  const ts = g.stops.map((s) => s.students[field]).filter(Boolean) as string[];
+  return ts.length === g.stops.length ? ts.sort()[0] : null;
+}
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,23 +72,35 @@ export default function TripScreen() {
     setTrip(t as Trip);
     const [{ data: v }, { data: s }] = await Promise.all([
       supabase.from('vans').select('*').eq('id', t.van_id).single(),
-      supabase.from('trip_stops').select('*, students(name, home_address, home_lat, home_lng)').eq('trip_id', id).order('position'),
+      supabase.from('trip_stops')
+        .select('*, students(name, home_address, home_lat, home_lng, school_start, school_end, schools(name, address, lat, lng))')
+        .eq('trip_id', id).order('position'),
     ]);
     setVan(v as Van);
-    setStops((s ?? []) as Stop[]);
+    setStops((s ?? []) as unknown as Stop[]);
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
   useRealtime(`trip-${id}`, [{ table: 'trip_stops', filter: `trip_id=eq.${id}` }], () => load());
 
   const toSchool = trip?.direction === 'to_school';
-  // paradas que ainda faltam: na ida, quem não embarcou; na volta, quem não foi entregue
-  const remaining = useMemo(
-    () => stops.filter((s) => (toSchool ? s.status === 'pending' : s.status === 'picked_up')).sort((a, b) => a.position - b.position),
-    [stops, toSchool],
-  );
-  const remainingKey = remaining.map((s) => s.id).sort().join(',');
-  const school: LatLng | null = van?.school_lat != null ? { lat: van.school_lat, lng: van.school_lng! } : null;
+  const pickupOf = toSchool ? homePlace : schoolPlace;
+  const dropOf = toSchool ? schoolPlace : homePlace;
+
+  const pending = useMemo(() => stops.filter((s) => s.status === 'pending'), [stops]);
+  const onboard = useMemo(() => stops.filter((s) => s.status === 'picked_up'), [stops]);
+  const finished = useMemo(() => stops.filter((s) => s.status === 'dropped_off' || s.status === 'skipped'), [stops]);
+  const planKey = stops.map((s) => `${s.id}:${s.status}`).sort().join(',');
+
+  // Grupos ordenados pelo que o planejador gravou (position / drop_position)
+  const pickupGroups = useMemo(() => group(pending, pickupOf)
+    .sort((a, b) => Math.min(...a.stops.map((s) => s.position)) - Math.min(...b.stops.map((s) => s.position))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [pending, toSchool]);
+  const dropGroups = useMemo(() => group([...pending, ...onboard], dropOf)
+    .sort((a, b) => Math.min(...a.stops.map((s) => s.drop_position ?? 9999)) - Math.min(...b.stops.map((s) => s.drop_position ?? 9999))),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [pending, onboard, toSchool]);
 
   // GPS real -> van_locations. No celular envia também em segundo plano; na web só com a página aberta.
   const publish = useCallback(async (p: LatLng, heading?: number | null) => {
@@ -90,29 +139,50 @@ export default function TripScreen() {
     return () => { sub?.remove(); };
   }, [van, simulating, trip?.status, publish]);
 
-  // Rota otimizada: recalcula quando o conjunto de paradas restantes muda
+  // Rota: recalcula quando o conjunto/estado das paradas muda (cancelamento, embarque, entrega)
   useEffect(() => {
     if (!trip || !van || trip.status !== 'in_progress') return;
-    if (remaining.length === 0) { setGeometry([]); return; }
+    if (pending.length + onboard.length === 0) { setGeometry([]); return; }
     let cancelled = false;
     (async () => {
       try {
-        const homes = remaining.map((s) => ({ lat: s.students.home_lat, lng: s.students.home_lng }));
-        const start = meRef.current ?? (toSchool ? homes[0] : school ?? homes[0]);
-        const plan = await planRoute(start, homes, toSchool ? school ?? undefined : undefined);
+        let pg = group(pending, pickupOf);
+        let dg = group([...pending, ...onboard], dropOf);
+        // com horários de todas as escolas, a ordem delas é fixa (mais cedo primeiro)
+        const timeField = toSchool ? 'school_start' : 'school_end';
+        const sortByTime = (gs: Group[]) => {
+          const times = gs.map((g) => groupTime(g, timeField));
+          if (gs.length < 2 || times.some((t) => !t)) return null;
+          return [...gs].sort((a, b) => groupTime(a, timeField)!.localeCompare(groupTime(b, timeField)!));
+        };
+        let fixedPickup = false, fixedDrop = false;
+        if (toSchool) { const s = sortByTime(dg); if (s) { dg = s; fixedDrop = true; } }
+        else { const s = sortByTime(pg); if (s) { pg = s; fixedPickup = true; } }
+
+        const pickups = pg.map((g) => g.place);
+        const drops = dg.map((g) => g.place);
+        const start = meRef.current ?? pickups[0] ?? drops[0];
+        const plan = await planTrip(start, pickups, drops, { fixedPickupOrder: fixedPickup, fixedDropoffOrder: fixedDrop });
         if (cancelled) return;
         setPlanError(null);
         setGeometry(plan.geometry);
+
         const now = Date.now();
-        await Promise.all(plan.order.map((idx, pos) =>
-          supabase.from('trip_stops').update({
-            position: pos + 1, eta: new Date(now + plan.etaSeconds[idx] * 1000).toISOString(),
-          }).eq('id', remaining[idx].id)));
+        const patch = new Map<string, Record<string, unknown>>();
+        pg.forEach((g, i) => {
+          const rank = plan.pickupOrder.indexOf(i) + 1;
+          for (const s of g.stops) patch.set(s.id, { ...patch.get(s.id), position: rank, eta: new Date(now + plan.pickupEta[i] * 1000).toISOString() });
+        });
+        dg.forEach((g, i) => {
+          const rank = plan.dropoffOrder.indexOf(i) + 1;
+          for (const s of g.stops) patch.set(s.id, { ...patch.get(s.id), drop_position: rank, dropoff_eta: new Date(now + plan.dropoffEta[i] * 1000).toISOString() });
+        });
+        await Promise.all([...patch].map(([sid, p]) => supabase.from('trip_stops').update(p).eq('id', sid)));
       } catch (e) { if (!cancelled) setPlanError((e as Error).message); }
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remainingKey, trip?.status, van?.id, replanTick]);
+  }, [planKey, trip?.status, van?.id, replanTick]);
 
   // Simulador de GPS (teste/demonstração): percorre a rota calculada
   const geoRef = useRef(geometry);
@@ -130,8 +200,9 @@ export default function TripScreen() {
     return () => clearInterval(t);
   }, [simulating, publish]);
 
-  async function mark(s: Stop, status: 'picked_up' | 'dropped_off' | 'skipped') {
-    const { error } = await supabase.from('trip_stops').update({ status, completed_at: new Date().toISOString() }).eq('id', s.id);
+  async function mark(list: Stop[], status: 'picked_up' | 'dropped_off' | 'skipped') {
+    const { error } = await supabase.from('trip_stops')
+      .update({ status, completed_at: new Date().toISOString() }).in('id', list.map((s) => s.id));
     if (error) notify('Erro', error.message);
     load();
   }
@@ -146,15 +217,16 @@ export default function TripScreen() {
   if (!trip || !van) return <View style={ui.screen}><Text>Carregando…</Text></View>;
 
   const markers = [
-    ...remaining.map((s, i) => ({ lat: s.students.home_lat, lng: s.students.home_lng, label: String(i + 1), color: colors.primary })),
-    ...(school ? [{ lat: school.lat, lng: school.lng, label: '🏫', color: colors.ok }] : []),
+    ...pickupGroups.map((g, i) => ({ lat: g.place.lat, lng: g.place.lng, label: String(i + 1), color: colors.primary })),
+    ...dropGroups.map((g) => ({ lat: g.place.lat, lng: g.place.lng, label: g.place.kind === 'school' ? '🏫' : '🏠', color: colors.ok })),
   ];
-  const done = stops.filter((s) => !remaining.includes(s));
+  const pickupVerb = toSchool ? 'Buscar em casa' : 'Buscar na escola';
+  const dropVerb = toSchool ? 'Entregar na escola' : 'Entregar em casa';
 
   return (
     <ScrollView contentContainerStyle={ui.scroll}>
       <Text style={{ fontSize: 20, fontWeight: '700' }}>{directionLabel[trip.direction]}</Text>
-      <LiveMap state={{ markers, route: geometry, van: me, fitKey: `${remainingKey}-${geometry.length}` }} />
+      <LiveMap state={{ markers, route: geometry, van: me, fitKey: `${planKey}-${geometry.length}` }} />
       {planError && <Text style={ui.error}>Rota: {planError}</Text>}
       {gpsError && <Text style={ui.muted}>{gpsError}</Text>}
 
@@ -167,29 +239,65 @@ export default function TripScreen() {
         </Pressable>
       </View>
 
-      <Text style={ui.h2}>{toSchool ? 'Próximas paradas' : 'Próximas entregas'} ({remaining.length})</Text>
-      {remaining.length === 0 && <Text style={ui.muted}>Nenhuma parada pendente.</Text>}
-      {remaining.map((s, i) => (
-        <View key={s.id} style={ui.card}>
-          <Text style={{ fontWeight: '700' }}>{i + 1}. {s.students.name} · chegada {formatTime(s.eta)}</Text>
-          <Text style={ui.muted}>{s.students.home_address}</Text>
-          <View style={ui.row}>
-            <Pressable style={[ui.button, { flex: 2 }]} onPress={() => mark(s, toSchool ? 'picked_up' : 'dropped_off')}>
-              <Text style={ui.buttonText}>{toSchool ? 'Embarcou' : 'Entregue'}</Text>
+      <Text style={ui.h2}>{pickupVerb} ({pending.length})</Text>
+      {pickupGroups.length === 0 && <Text style={ui.muted}>Nenhuma busca pendente.</Text>}
+      {pickupGroups.map((g, gi) => (
+        <View key={g.place.key} style={ui.card}>
+          <Text style={{ fontWeight: '700' }}>{gi + 1}. {g.place.kind === 'school' ? '🏫 ' : '🏠 '}{g.place.label}</Text>
+          {g.stops.map((s) => (
+            <View key={s.id} style={{ gap: 6 }}>
+              <Text>{s.students.name} <Text style={ui.muted}>· previsto {formatTime(s.eta)}</Text></Text>
+              {g.place.kind === 'home' && <Text style={ui.muted}>{s.students.home_address}</Text>}
+              <View style={ui.row}>
+                <Pressable style={[ui.button, { flex: 2 }]} onPress={() => mark([s], 'picked_up')}>
+                  <Text style={ui.buttonText}>Embarcou</Text>
+                </Pressable>
+                <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => mark([s], 'skipped')}>
+                  <Text style={ui.buttonSecondaryText}>Pular</Text>
+                </Pressable>
+              </View>
+            </View>
+          ))}
+          {g.stops.length > 1 && (
+            <Pressable style={ui.buttonSecondary} onPress={() => mark(g.stops, 'picked_up')}>
+              <Text style={ui.buttonSecondaryText}>Todos embarcaram</Text>
             </Pressable>
-            {toSchool && (
-              <Pressable style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => mark(s, 'skipped')}>
-                <Text style={ui.buttonSecondaryText}>Pular</Text>
-              </Pressable>
-            )}
-          </View>
+          )}
         </View>
       ))}
 
-      {done.length > 0 && <Text style={ui.h2}>Concluídos / cancelados</Text>}
-      {done.map((s) => (
+      <Text style={ui.h2}>{dropVerb} ({pending.length + onboard.length})</Text>
+      {dropGroups.length === 0 && <Text style={ui.muted}>Nenhuma entrega pendente.</Text>}
+      {dropGroups.map((g, gi) => {
+        const aboard = g.stops.filter((s) => s.status === 'picked_up');
+        return (
+          <View key={g.place.key} style={ui.card}>
+            <Text style={{ fontWeight: '700' }}>{gi + 1}. {g.place.kind === 'school' ? '🏫 ' : '🏠 '}{g.place.label}</Text>
+            {g.stops.map((s) => (
+              <View key={s.id} style={[ui.row, { alignItems: 'center' }]}>
+                <Text style={{ flex: 1 }}>
+                  {s.students.name} <Text style={ui.muted}>· chegada {formatTime(s.dropoff_eta)}{s.status === 'pending' ? ' · ainda não embarcou' : ''}</Text>
+                </Text>
+                {s.status === 'picked_up' && (
+                  <Pressable style={[ui.button, { paddingVertical: 10 }]} onPress={() => mark([s], 'dropped_off')}>
+                    <Text style={ui.buttonText}>Entregue</Text>
+                  </Pressable>
+                )}
+              </View>
+            ))}
+            {aboard.length > 1 && (
+              <Pressable style={ui.buttonSecondary} onPress={() => mark(aboard, 'dropped_off')}>
+                <Text style={ui.buttonSecondaryText}>Entregar todos a bordo</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      })}
+
+      {finished.length > 0 && <Text style={ui.h2}>Concluídos / cancelados</Text>}
+      {finished.map((s) => (
         <Text key={s.id} style={ui.muted}>
-          {s.status === 'skipped' ? '✖ não vai' : s.status === 'picked_up' ? '✔ a bordo' : '✔ entregue'} — {s.students.name}
+          {s.status === 'skipped' ? '✖ não vai' : '✔ entregue'} — {s.students.name}
         </Text>
       ))}
 
