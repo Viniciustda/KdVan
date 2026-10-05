@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
+import { startTracking, stopTracking } from '../../../lib/tracking';
 import { supabase } from '../../../lib/supabase';
 import { useRealtime } from '../../../lib/useRealtime';
 import { planRoute } from '../../../lib/route';
@@ -51,7 +53,7 @@ export default function TripScreen() {
   const remainingKey = remaining.map((s) => s.id).sort().join(',');
   const school: LatLng | null = van?.school_lat != null ? { lat: van.school_lat, lng: van.school_lng! } : null;
 
-  // GPS real -> van_locations
+  // GPS real -> van_locations. No celular envia também em segundo plano; na web só com a página aberta.
   const publish = useCallback(async (p: LatLng, heading?: number | null) => {
     if (!van) return;
     setMe(p);
@@ -63,14 +65,25 @@ export default function TripScreen() {
   useEffect(() => {
     if (!van || simulating || trip?.status !== 'in_progress') return;
     let sub: Location.LocationSubscription | undefined;
+    const native = Platform.OS !== 'web';
     (async () => {
       try {
-        const perm = await Location.requestForegroundPermissionsAsync();
-        if (perm.status !== 'granted') { setGpsError('Permissão de localização negada. Use "Simular GPS" para testar.'); return; }
-        setGpsError(null);
+        if (native) {
+          const r = await startTracking(van.id);
+          if (!r.ok) { setGpsError(`${r.message}. Use "Simular GPS" para testar.`); return; }
+          setGpsError(r.message ?? null);
+        } else {
+          const perm = await Location.requestForegroundPermissionsAsync();
+          if (perm.status !== 'granted') { setGpsError('Permissão de localização negada. Use "Simular GPS" para testar.'); return; }
+          setGpsError(null);
+        }
         sub = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 10 },
-          (l) => publish({ lat: l.coords.latitude, lng: l.coords.longitude }, l.coords.heading),
+          (l) => {
+            const p = { lat: l.coords.latitude, lng: l.coords.longitude };
+            if (native) setMe(p); // o envio é feito pela tarefa em segundo plano
+            else publish(p, l.coords.heading);
+          },
         );
       } catch (e) { setGpsError(`GPS indisponível (${(e as Error).message}). Use "Simular GPS" para testar.`); }
     })();
@@ -126,6 +139,7 @@ export default function TripScreen() {
   async function finish() {
     const { error } = await supabase.rpc('finish_trip', { p_trip: id });
     if (error) return notify('Erro', error.message);
+    await stopTracking();
     router.back();
   }
 

@@ -3,12 +3,18 @@ import { ActivityIndicator, View } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../lib/auth';
+import { registerPush } from '../lib/push';
+import '../lib/tracking';
 
 function Gate() {
   const { session, profile, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const group = segments[0] as string | undefined;
+
+  useEffect(() => {
+    if (session && profile) registerPush(session.user.id);
+  }, [session, profile]);
 
   useEffect(() => {
     if (loading) return;

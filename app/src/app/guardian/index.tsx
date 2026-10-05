@@ -68,10 +68,16 @@ export default function GuardianHome() {
               <Text style={ui.muted}>{r.student.home_address}</Text>
               {!r.student.van_id && <Text style={{ color: colors.danger }}>Sem van vinculada — toque para vincular</Text>}
             </Pressable>
-            <Text style={{ color: goes ? colors.ok : colors.danger, fontWeight: '600' }}>
-              {goes ? 'Hoje: vai' : noRoutine ? 'Hoje: sem rotina' : 'Hoje: não vai'}
-              {hasOverride ? ' (alterado por você)' : ''}
-            </Text>
+            {(() => {
+              const ida = attends(r.schedules, r.overrides, day, 'to_school');
+              const volta = attends(r.schedules, r.overrides, day, 'to_home');
+              if (noRoutine && !hasOverride) return <Text style={ui.muted}>Hoje: sem rotina</Text>;
+              return (
+                <Text style={{ color: goes ? colors.ok : colors.danger, fontWeight: '600' }}>
+                  Hoje: ida {ida ? 'vai' : 'não vai'} · volta {volta ? 'vai' : 'não vai'}{hasOverride ? ' (alterado por você)' : ''}
+                </Text>
+              );
+            })()}
             <Pressable style={goes ? ui.buttonDanger : ui.button} onPress={() => toggleToday(r)}>
               <Text style={goes ? ui.buttonDangerText : ui.buttonText}>
                 {goes ? 'Meu filho não vai hoje' : 'Meu filho vai hoje'}
