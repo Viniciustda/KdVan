@@ -103,22 +103,24 @@ export default function TripScreen() {
   [pending, onboard, toSchool]);
 
   // GPS real -> van_locations. No celular envia também em segundo plano; na web só com a página aberta.
+  // Dependemos só do id da van: `van` é recarregado a cada evento realtime e reiniciaria o GPS.
+  const vanId = van?.id;
   const publish = useCallback(async (p: LatLng, heading?: number | null) => {
-    if (!van) return;
+    if (!vanId) return;
     setMe(p);
     await supabase.from('van_locations').upsert({
-      van_id: van.id, lat: p.lat, lng: p.lng, heading: heading ?? null, updated_at: new Date().toISOString(),
+      van_id: vanId, lat: p.lat, lng: p.lng, heading: heading ?? null, updated_at: new Date().toISOString(),
     });
-  }, [van]);
+  }, [vanId]);
 
   useEffect(() => {
-    if (!van || simulating || trip?.status !== 'in_progress') return;
+    if (!vanId || simulating || trip?.status !== 'in_progress') return;
     let sub: Location.LocationSubscription | undefined;
     const native = Platform.OS !== 'web';
     (async () => {
       try {
         if (native) {
-          const r = await startTracking(van.id);
+          const r = await startTracking(vanId);
           if (!r.ok) { setGpsError(`${r.message}. Use "Simular GPS" para testar.`); return; }
           setGpsError(r.message ?? null);
         } else {
@@ -137,7 +139,7 @@ export default function TripScreen() {
       } catch (e) { setGpsError(`GPS indisponível (${(e as Error).message}). Use "Simular GPS" para testar.`); }
     })();
     return () => { sub?.remove(); };
-  }, [van, simulating, trip?.status, publish]);
+  }, [vanId, simulating, trip?.status, publish]);
 
   // Rota: recalcula quando o conjunto/estado das paradas muda (cancelamento, embarque, entrega)
   useEffect(() => {
