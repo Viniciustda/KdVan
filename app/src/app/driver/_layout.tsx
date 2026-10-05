@@ -3,7 +3,7 @@ import { HeaderActions } from '../../components/HeaderActions';
 
 export default function DriverLayout() {
   return (
-    <Stack screenOptions={{ headerTitleAlign: 'center' }}>
+    <Stack screenOptions={{ headerTitleAlign: 'center', contentStyle: { backgroundColor: '#fff' } }}>
       <Stack.Screen name="index" options={{ title: 'Minha van', headerRight: () => <HeaderActions href="/driver/notifications" settings="/driver/settings" /> }} />
       <Stack.Screen name="trip/[id]" options={{ title: 'Viagem' }} />
       <Stack.Screen name="notifications" options={{ title: 'Avisos' }} />
