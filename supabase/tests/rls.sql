@@ -110,9 +110,13 @@ begin
   reset role;
   update trips set status = 'completed' where van_id = c.van_id;
   perform pg_temp.as_user(c.g_id);
+  reset role;
+  insert into van_locations (van_id, lat, lng) values (c.van_id, -23.5, -46.6) on conflict (van_id) do update set lat = excluded.lat;
+  perform pg_temp.as_user(c.g_id);
   select count(*) into n from van_locations where van_id = c.van_id; perform pg_temp.check('pai não vê van sem viagem em andamento', n = 0);
   reset role;
   insert into trips (van_id, date, direction, status) values (c.van_id, current_date + 1, 'to_school', 'in_progress');
+  insert into van_locations (van_id, lat, lng) values (c.van_id, -23.5, -46.6) on conflict (van_id) do update set lat = excluded.lat;
   perform pg_temp.as_user(c.g_id);
   select count(*) into n from van_locations where van_id = c.van_id; perform pg_temp.check('pai vê a van com viagem em andamento', n = 1);
 

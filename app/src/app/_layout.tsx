@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Slot, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { registerPush } from '../lib/push';
@@ -39,5 +39,21 @@ export default function RootLayout() {
       <OfflineBanner />
       <Gate />
     </AuthProvider>
+  );
+}
+
+/** Falha inesperada em qualquer tela: mensagem clara e botão para tentar de novo (em vez de tela branca). */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' }}>
+      <Text style={{ fontSize: 22, fontWeight: '700' }}>Algo deu errado</Text>
+      <Text style={{ color: '#667085' }}>
+        Não foi possível mostrar esta tela. Seus dados estão seguros. Tente novamente; se continuar, feche e abra o app.
+      </Text>
+      {__DEV__ && <Text style={{ color: '#dc2626' }}>{error.message}</Text>}
+      <Pressable accessibilityRole="button" onPress={retry} style={{ backgroundColor: '#f5a623', padding: 16, borderRadius: 10, alignItems: 'center' }}>
+        <Text style={{ fontWeight: '700', fontSize: 16 }}>Tentar novamente</Text>
+      </Pressable>
+    </View>
   );
 }

@@ -69,7 +69,14 @@ export default function GuardianHome() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
     >
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
-      {rows.length === 0 && <Text style={ui.muted}>Nenhum filho cadastrado ainda.</Text>}
+      {rows.length === 0 && (
+        <View style={ui.card}>
+          <Text style={ui.h2}>Primeiros passos</Text>
+          <Text>1. Toque em “+ Adicionar filho” e informe o endereço de casa e a escola.</Text>
+          <Text>2. Peça ao motorista o código de convite da van e informe-o ao cadastrar (ou depois, na tela do filho).</Text>
+          <Text>3. Pronto: acompanhe a van em tempo real e avise com um toque quando seu filho não for.</Text>
+        </View>
+      )}
       {rows.map((r) => {
         const goes = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');
         const hasOverride = r.overrides.length > 0;
