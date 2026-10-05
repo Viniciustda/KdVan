@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect } from 'react';
 import { onReconnect } from '../../lib/network';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
@@ -17,6 +17,7 @@ export default function GuardianHome() {
   const [rows, setRows] = useState<Row[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const day = today();
+  const [inviteInput, setInviteInput] = useState('');
 
   const load = useCallback(async () => {
     const { data: students } = await supabase.from('students').select('*').order('name');
@@ -45,6 +46,12 @@ export default function GuardianHome() {
       }
       await load();
     } catch (e) { notify('Erro', (e as Error).message); }
+  }
+
+  async function acceptInvite() {
+    const { error } = await supabase.rpc('accept_guardian_invite', { p_code: inviteInput });
+    if (error) return notify('Não foi possível entrar', error.message);
+    setInviteInput(''); load();
   }
 
   async function resetToday(r: Row) {
@@ -93,6 +100,12 @@ export default function GuardianHome() {
           </View>
         );
       })}
+      <View style={ui.card}>
+        <Text style={ui.h2}>Tenho um código de convite</Text>
+        <Text style={ui.muted}>Outro responsável pode compartilhar o acompanhamento de um filho com você.</Text>
+        <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={inviteInput} onChangeText={setInviteInput} onSubmitEditing={acceptInvite} />
+        <Pressable style={ui.buttonSecondary} onPress={acceptInvite}><Text style={ui.buttonSecondaryText}>Acompanhar filho</Text></Pressable>
+      </View>
       <Pressable style={ui.button} onPress={() => router.push('/guardian/add-child')}>
         <Text style={ui.buttonText}>+ Adicionar filho</Text>
       </Pressable>

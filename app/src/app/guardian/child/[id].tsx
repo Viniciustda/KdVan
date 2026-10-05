@@ -55,6 +55,8 @@ export default function ChildScreen() {
   const [stops, setStops] = useState<TripStop[]>([]);
   const [loc, setLoc] = useState<VanLocation | null>(null);
   const [code, setCode] = useState('');
+  const [guardians, setGuardians] = useState<{ guardian_id: string; full_name: string; phone: string | null; is_owner: boolean }[]>([]);
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [history, setHistory] = useState<{ id: string; status: string; completed_at: string | null; trips: { date: string; direction: Direction } }[]>([]);
 
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => toDateStr(addDays(new Date(), i))), []);
@@ -70,6 +72,7 @@ export default function ChildScreen() {
     ]);
     setSchool((sc as School | null) ?? null);
     setKnown((all ?? []) as School[]);
+    supabase.rpc('list_guardians', { p_student: id }).then(({ data }) => setGuardians((data ?? []) as any));
     supabase.from('trip_stops').select('id, status, completed_at, trips(date, direction)').eq('student_id', id)
       .in('status', ['picked_up', 'dropped_off']).order('completed_at', { ascending: false }).limit(12)
       .then(({ data }) => setHistory((data ?? []) as any));
@@ -134,6 +137,24 @@ export default function ChildScreen() {
     });
   }
 
+  const isOwner = student?.guardian_id === uid;
+
+  async function invite() {
+    const { data, error } = await supabase.rpc('create_guardian_invite', { p_student: id });
+    if (error) return notify('Erro', error.message);
+    setInviteCode(data as string);
+  }
+
+  function removeGuardian(gid: string, name: string) {
+    const self = gid === uid;
+    confirmAction(self ? 'Sair do acompanhamento' : 'Remover responsável',
+      self ? 'Você deixará de ver este aluno.' : name + ' deixará de ver este aluno.', async () => {
+        const { error } = await supabase.rpc('remove_guardian', { p_student: id, p_guardian: gid });
+        if (error) return notify('Erro', error.message);
+        if (self) router.back(); else load();
+      });
+  }
+
   async function saveSchool() {
     const err = schoolError(schoolInput);
     if (err) return notify(err);
@@ -185,12 +206,12 @@ export default function ChildScreen() {
             <Text style={{ fontWeight: '600' }}>{school?.name ?? 'Sem escola definida'}</Text>
             {school?.address && <Text style={ui.muted}>{school.address}</Text>}
             {(times.start || times.end) && <Text style={ui.muted}>Entrada {times.start || '—'} · Saída {times.end || '—'}</Text>}
-            <Pressable style={ui.buttonSecondary} onPress={() => {
+            {isOwner && <Pressable style={ui.buttonSecondary} onPress={() => {
               setSchoolInput({ ...emptySchool, existing: school, start: times.start, end: times.end });
               setEditSchool(true);
             }}>
               <Text style={ui.buttonSecondaryText}>{school ? 'Alterar escola' : 'Definir escola'}</Text>
-            </Pressable>
+            </Pressable>}
           </>
         ) : (
           <>
@@ -201,7 +222,7 @@ export default function ChildScreen() {
         )}
       </View>
 
-      {!student.van_id ? (
+      {!student.van_id && isOwner ? (
         <View style={ui.card}>
           <Text style={ui.h2}>Vincular a uma van</Text>
           <Text style={ui.muted}>Peça o código de convite ao motorista.</Text>
@@ -288,11 +309,33 @@ export default function ChildScreen() {
         </>
       )}
 
-      <Text style={ui.h2}>Gerenciar</Text>
-      {student.van_id && (
+      <Text style={ui.h2}>Responsáveis</Text>
+      <View style={ui.card}>
+        {guardians.map((g) => (
+          <View key={g.guardian_id} style={[ui.row, { alignItems: 'center' }]}>
+            <Text style={{ flex: 1 }}>{g.full_name}{g.is_owner ? ' (principal)' : ''}{g.guardian_id === uid ? ' — você' : ''}{g.phone ? ' · ' + g.phone : ''}</Text>
+            {!g.is_owner && (isOwner || g.guardian_id === uid) && (
+              <Pressable style={ui.chipSmall} onPress={() => removeGuardian(g.guardian_id, g.full_name)}>
+                <Text style={ui.chipText}>{g.guardian_id === uid ? 'Sair' : 'Remover'}</Text>
+              </Pressable>
+            )}
+          </View>
+        ))}
+        {isOwner && (
+          <>
+            <Pressable style={ui.buttonSecondary} onPress={invite}><Text style={ui.buttonSecondaryText}>Convidar outro responsável</Text></Pressable>
+            {inviteCode && (
+              <Text>Código (vale 7 dias, uso único): <Text style={{ fontWeight: '800' }} selectable>{inviteCode}</Text></Text>
+            )}
+          </>
+        )}
+      </View>
+
+      {isOwner && <Text style={ui.h2}>Gerenciar</Text>}
+      {isOwner && student.van_id && (
         <Pressable style={ui.buttonSecondary} onPress={unlink}><Text style={ui.buttonSecondaryText}>Desvincular da van</Text></Pressable>
       )}
-      <Pressable style={ui.buttonDanger} onPress={removeChild}><Text style={ui.buttonDangerText}>Remover filho</Text></Pressable>
+      {isOwner && <Pressable style={ui.buttonDanger} onPress={removeChild}><Text style={ui.buttonDangerText}>Remover filho</Text></Pressable>}
     </ScrollView>
   );
 }
