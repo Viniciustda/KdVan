@@ -8,6 +8,8 @@ import { useRealtime } from '../../../lib/useRealtime';
 import { attends, clearOverride, setAttendance, type Override } from '../../../lib/attendance';
 import { addDays, formatDay, formatTime, toDateStr, today, weekdayShort } from '../../../lib/dates';
 import { LiveMap } from '../../../components/Map';
+import { AddressPicker } from '../../../components/AddressPicker';
+import type { GeoResult } from '../../../lib/geocode';
 import { SchoolPicker, emptySchool, resolveSchoolId, schoolError, type SchoolInput } from '../../../components/SchoolPicker';
 import { confirmAction, notify, ui, colors } from '../../../lib/ui';
 import { directionLabel, type Direction, type Schedule, type Student, type School, type Trip, type TripStop, type Van, type VanLocation } from '../../../lib/types';
@@ -46,6 +48,9 @@ export default function ChildScreen() {
   const [van, setVan] = useState<Van | null>(null);
   const [school, setSchool] = useState<School | null>(null);
   const [editSchool, setEditSchool] = useState(false);
+  const [editInfo, setEditInfo] = useState(false);
+  const [infoName, setInfoName] = useState('');
+  const [infoAddress, setInfoAddress] = useState<GeoResult | null>(null);
   const [schoolInput, setSchoolInput] = useState<SchoolInput>(emptySchool);
   const [known, setKnown] = useState<School[]>([]);
   const [times, setTimes] = useState({ start: '', end: '' });
@@ -156,6 +161,15 @@ export default function ChildScreen() {
       });
   }
 
+  async function saveInfo() {
+    if (!infoName.trim()) return notify('Informe o nome');
+    const patch: Record<string, unknown> = { name: infoName.trim() };
+    if (infoAddress) Object.assign(patch, { home_address: infoAddress.label, home_lat: infoAddress.lat, home_lng: infoAddress.lng });
+    const { error } = await supabase.from('students').update(patch).eq('id', id);
+    if (error) return notify('Erro ao salvar', error.message);
+    setEditInfo(false); setInfoAddress(null); load();
+  }
+
   async function saveSchool() {
     const err = schoolError(schoolInput);
     if (err) return notify(err);
@@ -197,8 +211,25 @@ export default function ChildScreen() {
 
   return (
     <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>{student.name}</Text>
-      <Text style={ui.muted}>{student.home_address}</Text>
+      {!editInfo ? (
+        <>
+          <Text style={{ fontSize: 22, fontWeight: '700' }}>{student.name}</Text>
+          <Text style={ui.muted}>{student.home_address}</Text>
+          {isOwner && (
+            <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => { setInfoName(student.name); setInfoAddress(null); setEditInfo(true); }}>
+              <Text style={ui.buttonSecondaryText}>Editar nome e endereço</Text>
+            </Pressable>
+          )}
+        </>
+      ) : (
+        <View style={ui.card}>
+          <TextInput style={ui.input} placeholder="Nome" value={infoName} onChangeText={setInfoName} />
+          <Text style={ui.muted}>Endereço atual: {student.home_address}</Text>
+          <AddressPicker placeholder="Novo endereço (deixe em branco para manter)" value={infoAddress} onChange={setInfoAddress} />
+          <Pressable accessibilityRole="button" style={ui.button} onPress={saveInfo}><Text style={ui.buttonText}>Salvar</Text></Pressable>
+          <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => setEditInfo(false)}><Text style={ui.buttonSecondaryText}>Cancelar</Text></Pressable>
+        </View>
+      )}
 
       <View style={ui.card}>
         <Text style={ui.h2}>Escola</Text>

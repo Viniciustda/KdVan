@@ -3,6 +3,7 @@ import { onReconnect } from '../../lib/network';
 import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
+import { useRealtime } from '../../lib/useRealtime';
 import { supabase } from '../../lib/supabase';
 import { attends, setAttendance, clearOverride, type Override } from '../../lib/attendance';
 import { formatDay, today } from '../../lib/dates';
@@ -36,6 +37,8 @@ export default function GuardianHome() {
   }, [day]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // outro responsável pode mudar a presença: acompanha em tempo real
+  useRealtime('guardian-home', [{ table: 'schedule_overrides' }, { table: 'students' }], () => load());
   useEffect(() => onReconnect(load), [load]);
 
   async function toggleToday(r: Row) {
