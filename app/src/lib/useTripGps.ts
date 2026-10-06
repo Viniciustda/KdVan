@@ -31,11 +31,11 @@ export function useTripGps(vanId: string | undefined, active: boolean, geometry:
       try {
         if (native) {
           const r = await startTracking(vanId);
-          if (!r.ok) { setGpsError(`${r.message}. Use "Simular GPS" para testar.`); return; }
+          if (!r.ok) { setGpsError(`${r.message}.`); return; }
           setGpsError(r.message ?? null);
         } else {
           const perm = await Location.requestForegroundPermissionsAsync();
-          if (perm.status !== 'granted') { setGpsError('Permissão de localização negada. Use "Simular GPS" para testar.'); return; }
+          if (perm.status !== 'granted') { setGpsError('Permissão de localização negada.'); return; }
           setGpsError(null);
         }
         sub = await Location.watchPositionAsync(
@@ -46,7 +46,7 @@ export function useTripGps(vanId: string | undefined, active: boolean, geometry:
             else publish(p, l.coords.heading);
           },
         );
-      } catch (e) { setGpsError(`GPS indisponível (${(e as Error).message}). Use "Simular GPS" para testar.`); }
+      } catch (e) { setGpsError(`GPS indisponível (${(e as Error).message}).`); }
     })();
     return () => { sub?.remove(); };
   }, [vanId, simulating, active, publish, positionRef]);

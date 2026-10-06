@@ -39,7 +39,7 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Motorista cadastra alunos cujo responsável ainda não usa o app (controla a presença e envia um código para o responsável assumir).
 - [x] Resumo dos últimos 7 dias para o motorista (viagens, entregas, ausências, alertas).
 - [x] Preferências de aviso (tipos e horário de silêncio), resumo da viagem com horários reais, chegada assistida, "faltam N paradas", van editável com código regenerável.
-- [x] Histórico de viagens, aviso de atraso do motorista, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
+- [x] Histórico de viagens, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
 - [ ] Provedor de rotas/geocodificação pago em produção.
 
 ## Testar no celular com GPS em segundo plano e push
@@ -65,4 +65,4 @@ npx expo start
 
 Migrations: `supabase link --project-ref <ref> && supabase db push`.
 
-Sem GPS (ex.: no navegador), use o botão **Simular GPS** na tela da viagem.
+Sem GPS (ex.: no navegador), use o botão **Simular GPS (teste)**, visível só em desenvolvimento.

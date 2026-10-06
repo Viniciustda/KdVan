@@ -10,7 +10,6 @@
 - Toque em **Iniciar viagem**. O app monta a rota (primeiro todas as buscas, depois as entregas) e a recalcula sozinho se um pai avisar que a criança não vai.
 - Em cada parada: **Embarcou** / **Pular** (na busca) e **Entregue** (na entrega). Há botões para marcar todos de uma vez e **🧭 Navegar até aqui** (abre o app de mapas).
 - Chegou perto da parada? O app sugere o toque certo (“Você chegou em…”).
-- **Avisar os pais**: atrasos prontos ou uma mensagem curta (até 6 por viagem).
 - **Sem sinal?** Continue marcando: as ações ficam guardadas no celular e são enviadas quando a internet voltar.
 - **Finalizar viagem**: se ainda houver criança sem confirmação, o app pergunta e os responsáveis são avisados. Nunca marcamos “entregue” por você.
 

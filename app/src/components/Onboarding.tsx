@@ -17,7 +17,7 @@ const STEPS: Record<Role, Step[]> = {
   driver: [
     { emoji: '🧒', title: 'Cadastre seus alunos', body: 'Registre cada aluno ou passe o código da van aos pais. Quem ainda não usa o app pode assumir depois com um código.' },
     { emoji: '🧭', title: 'Rota sempre atualizada', body: 'O app monta a melhor rota de buscas e entregas e a recalcula sozinho quando um pai avisa que a criança não vai.' },
-    { emoji: '📣', title: 'Pais tranquilos', body: 'Marque embarque e entrega com um toque. Os responsáveis são avisados e você pode mandar avisos de atraso em segundos.' },
+    { emoji: '📣', title: 'Pais tranquilos', body: 'Marque embarque e entrega com um toque. Os responsáveis são avisados.' },
   ],
 };
 

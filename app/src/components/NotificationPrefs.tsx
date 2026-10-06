@@ -88,7 +88,7 @@ export function NotificationPrefs() {
           );
         })}
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-          Avisos importantes (atrasos, viagem encerrada sem confirmação, dia sem transporte) sempre chegam.
+          Avisos importantes (viagem encerrada sem confirmação, dia sem transporte) sempre chegam.
         </Text>
       </Card>
       <Card>

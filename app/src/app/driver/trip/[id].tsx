@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { LatLng } from '../../../lib/types';
 import { friendlyError } from '../../../lib/errors';
@@ -13,7 +13,6 @@ import { useTrip } from '../../../lib/useTrip';
 import { useTripGps } from '../../../lib/useTripGps';
 import { useTripPlanner } from '../../../lib/useTripPlanner';
 import { LiveMap } from '../../../components/Map';
-import { NoticeForm } from '../../../components/driver/NoticeForm';
 import { StopGroupCard } from '../../../components/driver/StopGroupCard';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
@@ -88,13 +87,11 @@ export default function TripScreen() {
       {staleError && <Text style={ui.error} accessibilityLiveRegion="polite">Não foi possível atualizar: {staleError}</Text>}
       <LiveMap state={{ markers, route: geometry, van: gps.me, fitKey: `${planKey}-${geometry.length}`, dark: isDark }} />
       {ops.length > 0 && <Text style={ui.error} accessibilityLiveRegion="polite">{ops.length} ação(ões) aguardando conexão para serem enviadas aos pais.</Text>}
-      {planner.planError && <Text style={ui.error}>Rota: {planner.planError}</Text>}
+      {planner.planError && <Text style={ui.error}>Não foi possível calcular a rota. Mostrando uma ordem aproximada.</Text>}
       {gps.gpsError && <Text style={ui.muted}>{gps.gpsError}</Text>}
 
-      <View style={ui.row}>
-        <Button flex={1} title="Recalcular rota" variant="secondary" onPress={planner.replan} />
-        <Button flex={1} title={gps.simulating ? 'Parar simulação' : 'Simular GPS'} variant="secondary" onPress={gps.toggleSimulating} />
-      </View>
+      {planner.planError && <Button title="Tentar calcular a rota de novo" variant="secondary" onPress={planner.replan} />}
+      {__DEV__ && <Button title={gps.simulating ? 'Parar simulação' : 'Simular GPS (teste)'} variant="secondary" onPress={gps.toggleSimulating} />}
 
       {arrived && (
         <Card tone="info">
@@ -107,19 +104,22 @@ export default function TripScreen() {
         </Card>
       )}
 
-      {active && <NoticeForm tripId={trip.id} />}
-
-      <Text style={ui.h2} accessibilityRole="header">{toSchool ? 'Buscar em casa' : 'Buscar na escola'} ({pending.length})</Text>
-      {pickupGroups.length === 0 && <Text style={ui.muted}>Nenhuma busca pendente.</Text>}
-      {pickupGroups.map((g, i) => (
-        <StopGroupCard key={g.place.key} mode="pickup" index={i} group={g} onMark={onMark} showNavigate={i === 0} onNavigate={() => navigateTo(g.place)} />
-      ))}
-
-      <Text style={ui.h2} accessibilityRole="header">{toSchool ? 'Entregar na escola' : 'Entregar em casa'} ({pending.length + onboard.length})</Text>
-      {dropGroups.length === 0 && <Text style={ui.muted}>Nenhuma entrega pendente.</Text>}
-      {dropGroups.map((g, i) => (
-        <StopGroupCard key={g.place.key} mode="drop" index={i} group={g} onMark={onMark} showNavigate={i === 0 && pending.length === 0} onNavigate={() => navigateTo(g.place)} />
-      ))}
+      {pending.length > 0 ? (
+        <>
+          <Text style={ui.h2} accessibilityRole="header">{toSchool ? 'Buscar em casa' : 'Buscar na escola'} ({pending.length})</Text>
+          {pickupGroups.map((g, i) => (
+            <StopGroupCard key={g.place.key} mode="pickup" index={i} group={g} onMark={onMark} showNavigate={i === 0} onNavigate={() => navigateTo(g.place)} />
+          ))}
+        </>
+      ) : (
+        <>
+          <Text style={ui.h2} accessibilityRole="header">{toSchool ? 'Entregar na escola' : 'Entregar em casa'} ({onboard.length})</Text>
+          {dropGroups.length === 0 && <Text style={ui.muted}>Tudo entregue. Pode finalizar a viagem.</Text>}
+          {dropGroups.map((g, i) => (
+            <StopGroupCard key={g.place.key} mode="drop" index={i} group={g} onMark={onMark} showNavigate={i === 0} onNavigate={() => navigateTo(g.place)} />
+          ))}
+        </>
+      )}
 
       {finished.length > 0 && <Text style={ui.h2} accessibilityRole="header">Concluídos / cancelados</Text>}
       {finished.map((s) => (

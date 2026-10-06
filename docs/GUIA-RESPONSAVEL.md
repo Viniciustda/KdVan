@@ -13,7 +13,7 @@
 - **Responsáveis**: convide outra pessoa (código de 7 dias, uso único) para acompanhar junto.
 
 ## Avisos
-Você é avisado quando a viagem começa, quando a van está perto, quando seu filho é buscado e quando chega. Em **Configurações** escolha quais avisos comuns receber e um **horário de silêncio**. Avisos importantes (atraso, viagem encerrada sem confirmação, dia sem transporte) sempre chegam.
+Você é avisado quando a viagem começa, quando a van está perto, quando seu filho é buscado e quando chega. Em **Configurações** escolha quais avisos comuns receber e um **horário de silêncio**. Avisos importantes (viagem encerrada sem confirmação, dia sem transporte) sempre chegam.
 
 ## Privacidade
 A localização da van só existe durante a viagem e é apagada ao final. Você pode **excluir a conta** e todos os dados a qualquer momento em Configurações.
