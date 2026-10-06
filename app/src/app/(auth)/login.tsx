@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '../../lib/auth';
+import { DebugLogin } from '../../components/DebugLogin';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Screen } from '../../components/ui/Screen';
@@ -42,6 +43,7 @@ export default function Login() {
       <Button title="Entrar" loading={busy} onPress={submit} />
       <Link href="/forgot-password" style={ui.link}>Esqueci minha senha</Link>
       <Link href="/signup" style={ui.link}>Criar conta</Link>
+      <DebugLogin />
     </Screen>
   );
 }
