@@ -1,130 +1,99 @@
-import { useCallback, useState, useEffect } from 'react';
-import { onReconnect } from '../../lib/network';
-import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { clearOverride, goesAnyDirection, setDayAttendance, type Override } from '../../lib/attendance';
 import { useAuth } from '../../lib/auth';
-import { useRealtime } from '../../lib/useRealtime';
-import { supabase } from '../../lib/supabase';
-import { attends, setAttendance, clearOverride, type Override } from '../../lib/attendance';
 import { formatDay, today } from '../../lib/dates';
-import { notify, ui, colors } from '../../lib/ui';
+import { friendlyError, mustList } from '../../lib/errors';
+import { supabase } from '../../lib/supabase';
+import { useUi } from '../../lib/theme';
 import type { Schedule, Student } from '../../lib/types';
-
-type Row = { student: Student; schedules: Schedule[]; overrides: Override[]; closed: boolean };
+import { useLoader } from '../../lib/useLoader';
+import { ChildCard, type ChildRow } from '../../components/guardian/ChildCard';
+import { RedeemCode } from '../../components/guardian/RedeemCode';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { Screen } from '../../components/ui/Screen';
+import { ScreenState } from '../../components/ui/ScreenState';
+import { Text } from '../../components/ui/Text';
+import { useToast } from '../../components/ui/Toast';
 
 export default function GuardianHome() {
   const { profile, session } = useAuth();
   const router = useRouter();
-  const [rows, setRows] = useState<Row[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
+  const ui = useUi();
+  const toast = useToast();
   const day = today();
-  const [inviteInput, setInviteInput] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const { data: students } = await supabase.from('students').select('*').order('name');
-    const ids = (students ?? []).map((s) => s.id);
-    const [{ data: sch }, { data: ovr }] = ids.length
+  const fetchRows = useCallback(async (): Promise<ChildRow[]> => {
+    const students = mustList<Student>(await supabase.from('students').select('*').order('name'));
+    const ids = students.map((s) => s.id);
+    const [schedules, overrides] = ids.length
       ? await Promise.all([
-          supabase.from('schedules').select('*').in('student_id', ids),
-          supabase.from('schedule_overrides').select('*').in('student_id', ids).eq('date', day),
+          supabase.from('schedules').select('*').in('student_id', ids).then(mustList<Schedule>),
+          supabase.from('schedule_overrides').select('*').in('student_id', ids).eq('date', day).then(mustList<Override>),
         ])
-      : [{ data: [] }, { data: [] }];
-    const vanIds = [...new Set((students ?? []).map((s) => s.van_id).filter(Boolean))] as string[];
-    const { data: cl } = vanIds.length ? await supabase.from('van_closures').select('van_id').in('van_id', vanIds).eq('date', day) : { data: [] };
-    const closedVans = new Set((cl ?? []).map((c) => c.van_id as string));
-    setRows((students ?? []).map((s) => ({
+      : [[] as Schedule[], [] as Override[]];
+    const vanIds = [...new Set(students.map((s) => s.van_id).filter(Boolean))] as string[];
+    const closures = vanIds.length ? mustList<{ van_id: string }>(await supabase.from('van_closures').select('van_id').in('van_id', vanIds).eq('date', day)) : [];
+    const closedVans = new Set(closures.map((c) => c.van_id));
+    return students.map((s) => ({
+      student: s,
       closed: !!s.van_id && closedVans.has(s.van_id),
-      student: s as Student,
-      schedules: ((sch ?? []) as Schedule[]).filter((x) => x.student_id === s.id),
-      overrides: ((ovr ?? []) as Override[]).filter((x) => x.student_id === s.id),
-    })));
+      schedules: schedules.filter((x) => x.student_id === s.id),
+      overrides: overrides.filter((x) => x.student_id === s.id),
+    }));
   }, [day]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
-  // outro responsável pode mudar a presença: acompanha em tempo real
-  useRealtime('guardian-home', [{ table: 'schedule_overrides' }, { table: 'students' }, { table: 'van_closures' }], () => load());
-  useEffect(() => onReconnect(load), [load]);
+  const { data: rows, loading, error, staleError, refreshing, refresh, reload } = useLoader(fetchRows, {
+    deps: [day],
+    // outro responsável (ou o motorista) pode mudar a presença: acompanha em tempo real
+    realtime: { name: 'guardian-home', specs: [{ table: 'schedule_overrides' }, { table: 'students' }, { table: 'van_closures' }] },
+  });
 
-  async function toggleToday(r: Row) {
-    const going = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');
+  async function setBoth(r: ChildRow, want: boolean | 'reset') {
+    setBusyId(r.student.id);
     try {
       for (const dir of ['to_school', 'to_home'] as const) {
-        await setAttendance(r.student.id, day, dir, !going, session!.user.id);
+        if (want === 'reset') await clearOverride(r.student.id, day, dir);
+        else await setDayAttendance({ studentId: r.student.id, date: day, dir, want, userId: session!.user.id, schedules: r.schedules, overrides: r.overrides });
       }
-      await load();
-    } catch (e) { notify('Erro', (e as Error).message); }
-  }
-
-  async function acceptInvite() {
-    const { data, error } = await supabase.rpc('redeem_code', { p_code: inviteInput });
-    if (error) return notify('Não foi possível entrar', error.message);
-    if (!data) return notify('Código inválido ou já usado', 'Confira o código com o motorista ou peça um novo ao outro responsável.');
-    setInviteInput(''); load();
-  }
-
-  async function resetToday(r: Row) {
-    for (const dir of ['to_school', 'to_home'] as const) await clearOverride(r.student.id, day, dir);
-    await load();
+      await reload();
+      if (want !== 'reset') toast.show(want ? `${r.student.name} vai hoje.` : `Aviso enviado: ${r.student.name} não vai hoje.`, want ? 'success' : 'info');
+    } catch (e) {
+      toast.show(friendlyError(e), 'error');
+    } finally { setBusyId(null); }
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={ui.scroll}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
-    >
+    <Screen onRefresh={refresh} refreshing={refreshing}>
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
-      {rows.length === 0 && (
-        <View style={ui.card}>
-          <Text style={ui.h2}>Primeiros passos</Text>
-          <Text>1. Toque em “+ Adicionar filho” e informe o endereço de casa e a escola.</Text>
-          <Text>2. Peça ao motorista o código de convite da van e informe-o ao cadastrar (ou depois, na tela do filho).</Text>
-          <Text>3. Pronto: acompanhe a van em tempo real e avise com um toque quando seu filho não for.</Text>
-        </View>
+      {staleError && <Text style={ui.error} accessibilityLiveRegion="polite">Não foi possível atualizar: {staleError}</Text>}
+      {loading ? (
+        <ScreenState kind="loading" />
+      ) : error ? (
+        <ScreenState kind="error" message={error} onRetry={reload} />
+      ) : (
+        <>
+          {rows && rows.length === 0 && (
+            <Card tone="info">
+              <Text style={ui.h2} accessibilityRole="header">Primeiros passos</Text>
+              <Text>1. Toque em “+ Adicionar filho” e informe o endereço de casa e a escola.</Text>
+              <Text>2. Peça ao motorista o código de convite da van e informe-o ao cadastrar (ou depois, na tela do filho).</Text>
+              <Text>3. Pronto: acompanhe a van em tempo real e avise com um toque quando seu filho não for.</Text>
+            </Card>
+          )}
+          {rows?.map((r) => (
+            <ChildCard key={r.student.id} row={r} day={day} busy={busyId === r.student.id}
+              onOpen={() => router.push({ pathname: '/guardian/child/[id]', params: { id: r.student.id } })}
+              onToggle={() => setBoth(r, !goesAnyDirection(r.schedules, r.overrides, day))}
+              onReset={() => setBoth(r, 'reset')} />
+          ))}
+          <RedeemCode onDone={reload} />
+          <Button title="+ Adicionar filho" onPress={() => router.push('/guardian/add-child')} />
+        </>
       )}
-      {rows.map((r) => {
-        const goes = attends(r.schedules, r.overrides, day, 'to_school') || attends(r.schedules, r.overrides, day, 'to_home');
-        const hasOverride = r.overrides.length > 0;
-        const noRoutine = r.schedules.length === 0;
-        return (
-          <View key={r.student.id} style={ui.card}>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/guardian/child/[id]', params: { id: r.student.id } })}>
-              <Text style={{ fontSize: 18, fontWeight: '700' }}>{r.student.name}</Text>
-              <Text style={ui.muted}>{r.student.home_address}</Text>
-              {!r.student.van_id && <Text style={{ color: colors.danger }}>Sem van vinculada — toque para vincular</Text>}
-            </Pressable>
-            {(() => {
-              const ida = attends(r.schedules, r.overrides, day, 'to_school');
-              const volta = attends(r.schedules, r.overrides, day, 'to_home');
-              if (r.closed) return <Text style={{ color: colors.danger, fontWeight: '600' }}>🚫 Hoje não há transporte</Text>;
-              if (noRoutine && !hasOverride) return <Text style={ui.muted}>Hoje: sem rotina</Text>;
-              return (
-                <Text style={{ color: goes ? colors.ok : colors.danger, fontWeight: '600' }}>
-                  Hoje: ida {ida ? 'vai' : 'não vai'} · volta {volta ? 'vai' : 'não vai'}{hasOverride ? ' (alterado por você)' : ''}
-                </Text>
-              );
-            })()}
-            <Pressable accessibilityRole="button" style={goes ? ui.buttonDanger : ui.button} onPress={() => toggleToday(r)}>
-              <Text style={goes ? ui.buttonDangerText : ui.buttonText}>
-                {goes ? 'Meu filho não vai hoje' : 'Meu filho vai hoje'}
-              </Text>
-            </Pressable>
-            {hasOverride && (
-              <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => resetToday(r)}>
-                <Text style={ui.buttonSecondaryText}>Voltar à rotina</Text>
-              </Pressable>
-            )}
-          </View>
-        );
-      })}
-      <View style={ui.card}>
-        <Text style={ui.h2}>Tenho um código de convite</Text>
-        <Text style={ui.muted}>Use o código enviado pelo motorista (que já cadastrou seu filho) ou por outro responsável.</Text>
-        <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={inviteInput} onChangeText={setInviteInput} onSubmitEditing={acceptInvite} />
-        <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={acceptInvite}><Text style={ui.buttonSecondaryText}>Acompanhar filho</Text></Pressable>
-      </View>
-      <Pressable accessibilityRole="button" style={ui.button} onPress={() => router.push('/guardian/add-child')}>
-        <Text style={ui.buttonText}>+ Adicionar filho</Text>
-      </Pressable>
-    </ScrollView>
+    </Screen>
   );
 }
+

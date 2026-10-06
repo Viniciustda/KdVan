@@ -1,25 +1,35 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '../lib/auth';
+import { friendlyError } from '../lib/errors';
 import { supabase } from '../lib/supabase';
-import { confirmAction, notify, ui } from '../lib/ui';
+import { useUi } from '../lib/theme';
+import { confirmAction, notify } from '../lib/ui';
+import { Button } from './ui/Button';
+import { Field } from './ui/Field';
+import { Screen } from './ui/Screen';
+import { Text } from './ui/Text';
+import { useToast } from './ui/Toast';
 
 export function SettingsScreen() {
   const { profile, session, signOut, refreshProfile } = useAuth();
+  const ui = useUi();
+  const toast = useToast();
   const [name, setName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!name.trim()) return notify('Informe seu nome');
-    setBusy(true);
-    const { error } = await supabase.from('profiles')
+    if (busy) return;
+    if (!name.trim()) return setError('Informe seu nome.');
+    setBusy(true); setError(null);
+    const { error: err } = await supabase.from('profiles')
       .update({ full_name: name.trim(), phone: phone.trim() || null }).eq('id', session!.user.id);
     setBusy(false);
-    if (error) return notify('Erro ao salvar', error.message);
+    if (err) return toast.show(friendlyError(err), 'error');
     await refreshProfile();
-    notify('Dados atualizados');
+    toast.show('Dados atualizados');
   }
 
   function deleteAccount() {
@@ -29,29 +39,28 @@ export function SettingsScreen() {
         ? 'Sua van, viagens e avisos serão apagados, e os alunos serão desvinculados. Não pode ser desfeito.'
         : 'Seus filhos, rotinas, viagens e avisos serão apagados. Não pode ser desfeito.',
       async () => {
-        const { error } = await supabase.rpc('delete_my_account');
-        if (error) return notify('Não foi possível excluir', error.message);
+        const { error: err } = await supabase.rpc('delete_my_account');
+        if (err) return notify('Não foi possível excluir', friendlyError(err));
         await signOut();
       },
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={ui.scroll} keyboardShouldPersistTaps="handled">
+    <Screen>
       <Text style={ui.muted}>{session?.user.email}</Text>
-      <TextInput style={ui.input} placeholder="Nome completo" value={name} onChangeText={setName} />
-      <TextInput style={ui.input} placeholder="Telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} onSubmitEditing={save} />
-      <Pressable accessibilityRole="button" style={[ui.button, busy && ui.disabled]} disabled={busy} onPress={save}>
-        <Text style={ui.buttonText}>Salvar</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={signOut}><Text style={ui.buttonSecondaryText}>Sair</Text></Pressable>
-      <Text style={ui.h2}>Privacidade</Text>
+      <Field label="Nome completo" placeholder="Seu nome" autoComplete="name" textContentType="name" returnKeyType="next" value={name} onChangeText={setName} error={error} />
+      <Field label="Telefone" placeholder="(11) 99999-0000" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber"
+        returnKeyType="done" value={phone} onChangeText={setPhone} onSubmitEditing={save} />
+      <Button title="Salvar" loading={busy} onPress={save} />
+      <Button title="Sair" variant="secondary" onPress={signOut} />
+      <Text style={ui.h2} accessibilityRole="header">Privacidade</Text>
       <Link href="/privacy" style={ui.link}>Política de Privacidade</Link>
       <Link href="/terms" style={ui.link}>Termos de Uso</Link>
       <Text style={ui.muted}>
         A localização da van só existe durante a viagem e é apagada ao finalizá-la. Você pode apagar todos os seus dados a qualquer momento.
       </Text>
-      <Pressable accessibilityRole="button" style={ui.buttonDanger} onPress={deleteAccount}><Text style={ui.buttonDangerText}>Excluir minha conta</Text></Pressable>
-    </ScrollView>
+      <Button title="Excluir minha conta" variant="danger" onPress={deleteAccount} />
+    </Screen>
   );
 }

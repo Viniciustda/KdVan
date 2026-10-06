@@ -1,9 +1,11 @@
-import { ScrollView, Text } from 'react-native';
-import { ui } from '../lib/ui';
+import { Screen } from './ui/Screen';
+import { Text } from './ui/Text';
+import { useUi } from '../lib/theme';
 
 export function LegalScreen({ sections, notice }: { sections: { title: string; body: string }[]; notice: string }) {
+  const ui = useUi();
   return (
-    <ScrollView contentContainerStyle={ui.scroll}>
+    <Screen>
       <Text style={ui.muted}>{notice}</Text>
       {sections.map((s) => (
         <Text key={s.title}>
@@ -11,6 +13,6 @@ export function LegalScreen({ sections, notice }: { sections: { title: string; b
           {s.body}
         </Text>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }

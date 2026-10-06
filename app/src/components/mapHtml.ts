@@ -4,6 +4,7 @@ export type MapState = {
   route: [number, number][];
   van: { lat: number; lng: number } | null;
   fitKey: string;
+  dark?: boolean;
 };
 
 // Tiles do OpenStreetMap têm política de uso; em produção aponte para seu provedor (MapTiler, Mapbox…).
@@ -13,7 +14,7 @@ const TILE_ATTR = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION ?? '&copy; OpenStreet
 export const mapHtml = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>html,body,#map{height:100%;margin:0}.pin{border-radius:50%;color:#fff;font:700 12px system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}.van{font-size:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}</style>
+<style>html,body,#map{height:100%;margin:0}.pin{border-radius:50%;color:#fff;font:700 12px system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}.dark body,.dark #map{background:#1a1d23}.van{font-size:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}</style>
 </head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -21,6 +22,7 @@ var map=L.map('map',{zoomControl:true}).setView([-23.55,-46.63],12);
 L.tileLayer('${TILE_URL}',{maxZoom:19,attribution:'${TILE_ATTR}'}).addTo(map);
 var layer=L.layerGroup().addTo(map), vanMarker=null, lastFit=null;
 window.__update=function(s){
+  document.documentElement.classList.toggle('dark',!!s.dark);
   layer.clearLayers();
   if(s.route&&s.route.length){L.polyline(s.route,{color:'#2563eb',weight:5,opacity:.8}).addTo(layer);}
   (s.markers||[]).forEach(function(m){

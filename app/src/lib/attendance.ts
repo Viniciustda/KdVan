@@ -49,3 +49,22 @@ export async function setAltPlace(
     }
   }
 }
+
+/**
+ * Define se o aluno vai em um dia/sentido, guardando só o necessário:
+ * se o desejado coincide com a rotina semanal (e não há local alternativo), a exceção é apagada.
+ */
+export async function setDayAttendance(p: {
+  studentId: string; date: string; dir: Direction; want: boolean; userId: string;
+  schedules: Schedule[]; overrides: Override[];
+}) {
+  const routine = attends(p.schedules, [], p.date, p.dir);
+  const hasAlt = p.overrides.some((o) => o.date === p.date && o.direction === p.dir && o.alt_lat != null);
+  if (p.want === routine && !hasAlt) await clearOverride(p.studentId, p.date, p.dir);
+  else await setAttendance(p.studentId, p.date, p.dir, p.want, p.userId);
+}
+
+/** O aluno vai em algum sentido neste dia? */
+export function goesAnyDirection(schedules: Schedule[], overrides: Override[], date: string): boolean {
+  return attends(schedules, overrides, date, 'to_school') || attends(schedules, overrides, date, 'to_home');
+}

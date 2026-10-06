@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
-import { Slot, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { ActivityIndicator, Platform, useColorScheme, View } from 'react-native';
+import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
@@ -8,19 +8,27 @@ import { AuthProvider, useAuth } from '../lib/auth';
 import { registerPush } from '../lib/push';
 import { consumeRecoveryUrl } from '../lib/recovery';
 import { reportError } from '../lib/report';
+import { dark, light, ThemeProvider, useTheme } from '../lib/theme';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { useStackOptions } from '../components/ThemedStack';
+import { Button } from '../components/ui/Button';
+import { ScreenState } from '../components/ui/ScreenState';
+import { Text } from '../components/ui/Text';
+import { ToastProvider } from '../components/ui/Toast';
 import '../lib/tracking';
 
 /** Rotas acessíveis com ou sem login (textos legais e troca de senha pelo link do e-mail). */
 const OPEN_ROUTES = ['terms', 'privacy', 'reset-password'];
 
 function Gate() {
-  const { session, profile, loading } = useAuth();
+  const { session, profile, loading, profileError, retryProfile, signOut } = useAuth();
+  const { colors } = useTheme();
   const segments = useSegments();
   const router = useRouter();
   const group = segments[0] as string | undefined;
   const open = !!group && OPEN_ROUTES.includes(group);
   const incomingUrl = Linking.useURL();
+  const stackOptions = useStackOptions();
 
   // toque numa notificação push: abre o filho (responsável) ou a lista de avisos (motorista)
   useEffect(() => {
@@ -56,34 +64,63 @@ function Gate() {
   }, [session, profile, loading, group, open, router]);
 
   if (loading) {
-    return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator size="large" /></View>;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.bg }} accessibilityLabel="Carregando">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
   }
-  return <Slot />;
+  // logado, mas sem conseguir carregar o perfil: nunca deixar a pessoa presa numa tela vazia
+  if (session && !profile && profileError && !open) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.bg }}>
+        <ScreenState kind="error" title="Não foi possível abrir sua conta" message={profileError} onRetry={retryProfile} />
+        <Button title="Sair" variant="secondary" onPress={signOut} />
+      </View>
+    );
+  }
+  return (
+    <Stack screenOptions={{ ...stackOptions, headerShown: false }}>
+      <Stack.Screen name="terms" options={{ headerShown: true, title: 'Termos de Uso' }} />
+      <Stack.Screen name="privacy" options={{ headerShown: true, title: 'Política de Privacidade' }} />
+    </Stack>
+  );
+}
+
+function ThemedStatusBar() {
+  const { isDark } = useTheme();
+  return <StatusBar style={isDark ? 'light' : 'dark'} />;
 }
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <StatusBar style="auto" />
-      <OfflineBanner />
-      <Gate />
-    </AuthProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <ThemedStatusBar />
+          <OfflineBanner />
+          <Gate />
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
 
 /** Falha inesperada em qualquer tela: mensagem clara e botão para tentar de novo (em vez de tela branca). */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? dark : light;
   useEffect(() => { reportError(error, 'ErrorBoundary'); }, [error]);
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>Algo deu errado</Text>
-      <Text style={{ color: '#667085' }}>
-        Não foi possível mostrar esta tela. Seus dados estão seguros. Tente novamente; se continuar, feche e abra o app.
-      </Text>
-      {__DEV__ && <Text style={{ color: '#dc2626' }}>{error.message}</Text>}
-      <Pressable accessibilityRole="button" onPress={retry} style={{ backgroundColor: '#f5a623', padding: 16, borderRadius: 10, alignItems: 'center' }}>
-        <Text style={{ fontWeight: '700', fontSize: 16 }}>Tentar novamente</Text>
-      </Pressable>
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12, backgroundColor: colors.bg }}>
+      <ThemeProvider>
+        <Text style={{ fontSize: 22, fontWeight: '700' }}>Algo deu errado</Text>
+        <Text style={{ color: colors.textMuted }}>
+          Não foi possível mostrar esta tela. Seus dados estão seguros. Tente novamente; se continuar, feche e abra o app.
+        </Text>
+        {__DEV__ && <Text style={{ color: colors.danger }}>{error.message}</Text>}
+        <Button title="Tentar novamente" onPress={retry} />
+      </ThemeProvider>
     </View>
   );
 }

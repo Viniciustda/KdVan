@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { friendlyError } from './errors';
 import { supabase } from './supabase';
 
 export type Role = 'guardian' | 'driver';
@@ -9,6 +10,9 @@ type AuthState = {
   session: Session | null;
   profile: Profile | null;
   loading: boolean;
+  /** Falha ao carregar o perfil de quem está logado (rede fora do ar, perfil ausente…). */
+  profileError: string | null;
+  retryProfile: () => void;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (p: { email: string; password: string; fullName: string; role: Role; phone?: string; consentVersion: string }) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -21,16 +25,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
-      if (error) console.warn('profile fetch failed', error);
+      if (error) console.warn('session read failed', error);
       setSession(data.session);
       if (!data.session) setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
-      if (!s) { setProfile(null); setLoading(false); }
+      if (!s) { setProfile(null); setProfileError(null); setLoading(false); }
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -39,32 +45,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    supabase.from('profiles').select('*').eq('id', userId).single().then(({ data, error }) => {
-      if (error) console.warn('profile fetch failed', error);
+    setProfileError(null);
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle().then(({ data, error }) => {
       if (cancelled) return;
-      setProfile(data as Profile | null);
+      if (error) setProfileError(friendlyError(error));
+      else if (!data) setProfileError('Não encontramos o seu perfil. Saia e entre novamente.');
+      setProfile((data as Profile | null) ?? null);
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, attempt]);
+
+  const retryProfile = useCallback(() => { setLoading(true); setAttempt((n) => n + 1); }, []);
 
   const value: AuthState = {
-    session, profile, loading,
+    session, profile, loading, profileError, retryProfile,
     signIn: async (email, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return error?.message ?? null;
+      return error ? friendlyError(error) : null;
     },
     signUp: async ({ email, password, fullName, role, phone, consentVersion }) => {
       const { error } = await supabase.auth.signUp({
         email, password,
         options: { data: { full_name: fullName, role, phone, consent_version: consentVersion } },
       });
-      return error?.message ?? null;
+      return error ? friendlyError(error) : null;
     },
     signOut: async () => { await supabase.auth.signOut(); },
     refreshProfile: async () => {
       if (!userId) return;
-      const { data } = await supabase.from('profiles').select('*').eq('id', userId).single();
+      const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
       if (data) setProfile(data as Profile);
     },
   };

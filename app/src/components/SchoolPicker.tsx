@@ -1,9 +1,12 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { AddressPicker } from './AddressPicker';
+import { View } from 'react-native';
 import { supabase } from '../lib/supabase';
-import { ui } from '../lib/ui';
+import { useUi } from '../lib/theme';
 import type { GeoResult } from '../lib/geocode';
 import type { School } from '../lib/types';
+import { AddressPicker } from './AddressPicker';
+import { Chip } from './ui/Chip';
+import { Field } from './ui/Field';
+import { Text } from './ui/Text';
 
 export type SchoolInput = { existing: School | null; name: string; geo: GeoResult | null; start: string; end: string };
 export const emptySchool: SchoolInput = { existing: null, name: '', geo: null, start: '', end: '' };
@@ -30,32 +33,38 @@ export async function resolveSchoolId(s: SchoolInput): Promise<string> {
 export function SchoolPicker({ value, known, onChange }: {
   value: SchoolInput; known: School[]; onChange: (v: SchoolInput) => void;
 }) {
+  const ui = useUi();
+  const timeError = (t: string) => (t && !TIME.test(t) ? 'Use HH:MM, ex.: 07:30' : null);
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 10 }}>
       {known.length > 0 && (
         <>
           <Text style={ui.muted}>Escolas já usadas:</Text>
           <View style={[ui.row, { flexWrap: 'wrap' }]}>
             {known.map((k) => (
-              <Pressable accessibilityRole="button" key={k.id} style={[ui.chipSmall, value.existing?.id === k.id && ui.chipActive]}
-                onPress={() => onChange({ ...value, existing: value.existing?.id === k.id ? null : k })}>
-                <Text style={value.existing?.id === k.id ? ui.chipTextActive : ui.chipText}>{k.name}</Text>
-              </Pressable>
+              <Chip key={k.id} label={k.name} selected={value.existing?.id === k.id}
+                onPress={() => onChange({ ...value, existing: value.existing?.id === k.id ? null : k })} />
             ))}
           </View>
         </>
       )}
       {!value.existing && (
         <>
-          <TextInput style={ui.input} placeholder="Nome da escola" value={value.name} onChangeText={(name) => onChange({ ...value, name })} />
-          <AddressPicker placeholder="Endereço da escola" value={value.geo} onChange={(geo) => onChange({ ...value, geo })} />
+          <Field label="Nome da escola" placeholder="Ex.: Colégio Aurora" value={value.name} onChangeText={(name) => onChange({ ...value, name })} />
+          <AddressPicker label="Endereço da escola" placeholder="Rua, número, cidade" value={value.geo} onChange={(geo) => onChange({ ...value, geo })} />
         </>
       )}
       <View style={ui.row}>
-        <TextInput style={[ui.input, { flex: 1 }]} placeholder="Entrada (07:30)" value={value.start} onChangeText={(start) => onChange({ ...value, start })} />
-        <TextInput style={[ui.input, { flex: 1 }]} placeholder="Saída (12:30)" value={value.end} onChangeText={(end) => onChange({ ...value, end })} />
+        <View style={{ flex: 1 }}>
+          <Field label="Entrada" placeholder="07:30" keyboardType="numbers-and-punctuation" maxLength={5} value={value.start}
+            onChangeText={(start) => onChange({ ...value, start })} error={timeError(value.start)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Saída" placeholder="12:30" keyboardType="numbers-and-punctuation" maxLength={5} value={value.end}
+            onChangeText={(end) => onChange({ ...value, end })} error={timeError(value.end)} />
+        </View>
       </View>
-      <Text style={ui.muted}>Os horários são opcionais e definem a ordem das escolas na rota.</Text>
+      <Text style={[ui.muted, { fontSize: 13 }]}>Os horários são opcionais e definem a ordem das escolas na rota.</Text>
     </View>
   );
 }
