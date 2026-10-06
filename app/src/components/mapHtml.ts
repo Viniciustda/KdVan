@@ -6,6 +6,10 @@ export type MapState = {
   fitKey: string;
 };
 
+// Tiles do OpenStreetMap têm política de uso; em produção aponte para seu provedor (MapTiler, Mapbox…).
+const TILE_URL = process.env.EXPO_PUBLIC_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTR = process.env.EXPO_PUBLIC_TILE_ATTRIBUTION ?? '&copy; OpenStreetMap';
+
 export const mapHtml = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -14,7 +18,7 @@ export const mapHtml = `<!doctype html><html><head><meta charset="utf-8">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 var map=L.map('map',{zoomControl:true}).setView([-23.55,-46.63],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+L.tileLayer('${TILE_URL}',{maxZoom:19,attribution:'${TILE_ATTR}'}).addTo(map);
 var layer=L.layerGroup().addTo(map), vanMarker=null, lastFit=null;
 window.__update=function(s){
   layer.clearLayers();

@@ -3,7 +3,7 @@
 O que já está pronto e o que ainda depende de decisões/contas suas.
 
 ## Já implementado
-- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (100 verificações).
+- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (102 verificações).
 - Limite de tentativas de código de convite (10 erros / 15 min por usuário).
 - Viagem esquecida aberta é encerrada sozinha após 6 h (pg_cron, a cada 15 min) e a localização é apagada.
 - Exclusão de conta em cascata; localização da van apagada ao fim da viagem.
@@ -20,7 +20,7 @@ O que já está pronto e o que ainda depende de decisões/contas suas.
    Configure `EXPO_PUBLIC_OSRM_URL` e `EXPO_PUBLIC_NOMINATIM_URL` para instâncias próprias ou
    compatíveis, ou troque o provedor em `app/src/lib/route.ts` e `geocode.ts`.
    Os tiles do OpenStreetMap também têm política de uso: em produção use um provedor de tiles
-   (Mapbox, MapTiler, etc.) em `app/src/components/mapHtml.ts`.
+   (MapTiler, Mapbox, etc.) via `EXPO_PUBLIC_TILE_URL` e `EXPO_PUBLIC_TILE_ATTRIBUTION`.
 4. **Build nativo**: `eas login && eas init`, depois `eas build`. O push (Expo) e o GPS em segundo plano
    só funcionam fora do Expo Go. Em iOS é preciso conta Apple Developer; em Android, Play Console.
    Troque `br.com.transporteescolar.app` em `app.json` pelo seu identificador.

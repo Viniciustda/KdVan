@@ -119,6 +119,15 @@ begin
   begin perform notify_trip_guardians(trip, 'aviso 7'); exception when others then failed := true; end;
   perform pg_temp.check('7º aviso da mesma viagem é bloqueado', failed);
 
+  -- ===== resumo da semana =====
+  perform pg_temp.as_user(d);
+  select count(*) into n from van_week_summary(v);
+  perform pg_temp.check('resumo da semana devolve 7 dias', n = 7);
+  perform pg_temp.as_user(x);
+  failed := false;
+  begin perform van_week_summary(v); exception when others then failed := true; end;
+  perform pg_temp.check('estranho não vê o resumo da van', failed);
+
   -- ===== registro de erros =====
   perform pg_temp.as_user(g);
   insert into client_errors (user_id, message, platform) values (g, 'falha de teste', 'ios');
