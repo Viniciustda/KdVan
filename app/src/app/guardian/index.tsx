@@ -56,9 +56,9 @@ export default function GuardianHome() {
   }
 
   async function acceptInvite() {
-    const { data, error } = await supabase.rpc('accept_guardian_invite', { p_code: inviteInput });
+    const { data, error } = await supabase.rpc('redeem_code', { p_code: inviteInput });
     if (error) return notify('Não foi possível entrar', error.message);
-    if (!data) return notify('Convite inválido ou expirado', 'Peça um novo código ao outro responsável.');
+    if (!data) return notify('Código inválido ou já usado', 'Confira o código com o motorista ou peça um novo ao outro responsável.');
     setInviteInput(''); load();
   }
 
@@ -118,7 +118,7 @@ export default function GuardianHome() {
       })}
       <View style={ui.card}>
         <Text style={ui.h2}>Tenho um código de convite</Text>
-        <Text style={ui.muted}>Outro responsável pode compartilhar o acompanhamento de um filho com você.</Text>
+        <Text style={ui.muted}>Use o código enviado pelo motorista (que já cadastrou seu filho) ou por outro responsável.</Text>
         <TextInput style={ui.input} placeholder="Código" autoCapitalize="none" value={inviteInput} onChangeText={setInviteInput} onSubmitEditing={acceptInvite} />
         <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={acceptInvite}><Text style={ui.buttonSecondaryText}>Acompanhar filho</Text></Pressable>
       </View>

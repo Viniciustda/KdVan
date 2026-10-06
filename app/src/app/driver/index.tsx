@@ -6,10 +6,11 @@ import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { useRealtime } from '../../lib/useRealtime';
 import { addDays, formatDay, toDateStr, today } from '../../lib/dates';
+import { shareCode } from '../../lib/share';
 import { confirmAction, notify, ui, colors } from '../../lib/ui';
 import { directionLabel, type Direction, type Trip, type Van } from '../../lib/types';
 
-type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean; guardian_name: string; guardian_phone: string | null; school_name: string | null };
+type RosterRow = { student_id: string; name: string; home_address: string; to_school: boolean; to_home: boolean; guardian_name: string; guardian_phone: string | null; school_name: string | null; unclaimed: boolean; claim_code: string | null };
 
 export default function DriverHome() {
   const { session, profile } = useAuth();
@@ -82,6 +83,13 @@ export default function DriverHome() {
 
   async function reopenDay() {
     const { error } = await supabase.rpc('set_van_closure', { p_van: van!.id, p_date: day, p_closed: false });
+    if (error) return notify('Erro', error.message);
+    load();
+  }
+
+  async function toggleStudentDay(r: RosterRow, dir: Direction) {
+    const now = dir === 'to_school' ? r.to_school : r.to_home;
+    const { error } = await supabase.rpc('driver_set_attendance', { p_student: r.student_id, p_date: day, p_dir: dir, p_attending: !now });
     if (error) return notify('Erro', error.message);
     load();
   }
@@ -161,6 +169,9 @@ export default function DriverHome() {
       })}
 
       <Text style={ui.h2}>Alunos da van ({roster.length})</Text>
+      <Pressable accessibilityRole="button" style={ui.button} onPress={() => router.push('/driver/add-student')}>
+        <Text style={ui.buttonText}>+ Cadastrar aluno</Text>
+      </Pressable>
       {roster.length === 0 && <Text style={ui.muted}>Nenhum aluno vinculado ainda. Passe o código de convite aos pais.</Text>}
       {roster.map((r) => (
         <View key={r.student_id} style={ui.card}>
@@ -168,7 +179,25 @@ export default function DriverHome() {
           <Text style={ui.muted}>{r.home_address}</Text>
           <Text style={ui.muted}>Escola: {r.school_name ?? 'não definida'}</Text>
           <Text>{isToday ? 'Hoje' : formatDay(day)}: ida {r.to_school ? '✅' : '❌'} · volta {r.to_home ? '✅' : '❌'}</Text>
-          <Text style={ui.muted}>Responsável: {r.guardian_name}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
+          <Text style={ui.muted}>Responsável: {r.guardian_name ?? 'não informado'}{r.guardian_phone ? ' · ' + r.guardian_phone : ''}</Text>
+          {r.unclaimed && (
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>⏳ Responsável ainda não entrou no app · código {r.claim_code}</Text>
+              <View style={ui.row}>
+                {(['to_school', 'to_home'] as Direction[]).map((dir) => {
+                  const on = dir === 'to_school' ? r.to_school : r.to_home;
+                  return (
+                    <Pressable accessibilityRole="button" key={dir} style={[ui.chipSmall, { flex: 1 }, on && ui.chipActive]} onPress={() => toggleStudentDay(r, dir)}>
+                      <Text style={on ? ui.chipTextActive : ui.chipText}>{dir === 'to_school' ? 'Ida' : 'Volta'}: {on ? 'vai' : 'não vai'}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Pressable accessibilityRole="button" style={ui.buttonSecondary} onPress={() => shareCode(r.name, r.claim_code ?? '')}>
+                <Text style={ui.buttonSecondaryText}>Enviar código ao responsável</Text>
+              </Pressable>
+            </View>
+          )}
           <View style={ui.row}>
             {r.guardian_phone && (
               <Pressable accessibilityRole="button" style={[ui.buttonSecondary, { flex: 1 }]} onPress={() => Linking.openURL('tel:' + r.guardian_phone)}>

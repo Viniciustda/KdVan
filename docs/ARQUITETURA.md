@@ -22,6 +22,7 @@ app/ (Expo Router)                     supabase/
 - `notifications` + `push_tokens`; `code_attempts` (limite de tentativas de código); `client_errors` (falhas do app, só escrita).
 - `van_closures`: dia sem transporte. `schedule_overrides` também guarda o local alternativo do dia (copiado para `trip_stops`).
 - `profiles.consented_at/consent_version`: aceite dos termos.
+- Aluno cadastrado pelo motorista: `students.guardian_id` nulo + `claim_code` + contato informado; o motorista edita/apaga e controla a presença (`driver_set_attendance`) até o responsável resgatar o código (`redeem_code`), quando vira o dono.
 
 ## Ciclo de uma viagem
 Cada parada: `pending → picked_up → dropped_off` (ou `skipped`), igual nos dois sentidos.
