@@ -8,7 +8,7 @@ import { useLoader } from './useLoader';
 import { useRealtime } from './useRealtime';
 
 export type GuardianRow = { guardian_id: string; full_name: string; phone: string | null; is_owner: boolean };
-export type HistoryRow = { id: string; status: string; completed_at: string | null; trips: { date: string; direction: Direction } };
+export type HistoryRow = { id: string; status: string; completed_at: string | null; picked_at: string | null; dropped_at: string | null; trips: { date: string; direction: Direction } };
 
 export type ChildData = {
   student: Student;
@@ -24,6 +24,8 @@ export type ChildData = {
   loc: VanLocation | null;
   guardians: GuardianRow[];
   history: HistoryRow[];
+  /** Paradas ainda pendentes antes da do filho na viagem em andamento (null se não se aplica). */
+  ahead: number | null;
 };
 
 /** Todos os dados da tela do filho, com tempo real (viagem, paradas, dias fechados) e posição da van ao vivo. */
@@ -42,7 +44,7 @@ export function useChild(id: string) {
         : Promise.resolve(null),
       supabase.from('schools').select('*').order('name').then((r) => mustList<School>(r)),
       supabase.rpc('list_guardians', { p_student: id }).then((r) => mustList<GuardianRow>(r as never)),
-      supabase.from('trip_stops').select('id, status, completed_at, trips(date, direction)').eq('student_id', id)
+      supabase.from('trip_stops').select('id, status, completed_at, picked_at, dropped_at, trips(date, direction)').eq('student_id', id)
         .in('status', ['picked_up', 'dropped_off']).order('completed_at', { ascending: false }).limit(12)
         .then((r) => mustList<unknown>(r) as HistoryRow[]),
       supabase.from('schedules').select('*').eq('student_id', id).then((r) => mustList<Schedule>(r)),
@@ -66,7 +68,14 @@ export function useChild(id: string) {
         stops = await supabase.from('trip_stops').select('*').eq('student_id', id).in('trip_id', tr.map((t) => t.id)).then((r) => mustList<TripStop>(r));
       }
     }
-    return { student, school, knownSchools, van, schedules, overrides, closures, trips, stops, loc, guardians, history };
+    // quantas paradas faltam antes da do filho (só faz sentido com viagem em andamento e filho ainda por buscar)
+    let ahead: number | null = null;
+    const active = trips.find((t) => t.status === 'in_progress');
+    if (active && stops.some((s) => s.trip_id === active.id && s.status === 'pending')) {
+      const r = await supabase.rpc('stops_before_me', { p_trip: active.id, p_student: id });
+      ahead = r.error ? null : (r.data as number | null);
+    }
+    return { student, school, knownSchools, van, schedules, overrides, closures, trips, stops, loc, guardians, history, ahead };
   }, [id, day, days]);
 
   const loader = useLoader(fetchChild, {

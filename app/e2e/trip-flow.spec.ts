@@ -68,6 +68,29 @@ test('motorista e responsável: cadastro, ausência em tempo real e viagem compl
     await driver.getByRole('button', { name: 'Finalizar viagem' }).click();
     await expect(driver).toHaveURL(/\/driver$/);
     await expect(driver.getByText('Viagem concluída ✓')).toBeVisible();
+
+    // ---------- horários reais: resumo para o motorista e histórico para o responsável ----------
+    await driver.getByRole('button', { name: /Ver resumo da viagem/ }).first().click();
+    await expect(driver.getByText('✅ 1 entregue(s) · ✖ 0 ausência(s)')).toBeVisible();
+    await expect(driver.getByText(/Embarque: \d{2}:\d{2} · Entrega: \d{2}:\d{2}/)).toBeVisible();
+    await driver.goBack();
+    await guardian.reload(); // continua na tela do filho
+    await expect(guardian.getByText(/buscado \d{2}:\d{2} → escola \d{2}:\d{2}/)).toBeVisible();
+
+    // ---------- preferências de aviso persistem ----------
+    await guardian.goto('/guardian/settings');
+    const nearSwitch = guardian.getByRole('switch', { name: 'Receber aviso: Van chegando' });
+    await expect(nearSwitch).toBeChecked();
+    await nearSwitch.click();
+    await expect(nearSwitch).not.toBeChecked();
+    await guardian.reload();
+    await expect(guardian.getByRole('switch', { name: 'Receber aviso: Van chegando' })).not.toBeChecked();
+
+    // ---------- código da van pode ser regenerado ----------
+    const before = /:\s*([0-9a-f]{8})/.exec((await driver.getByText(/Código de convite para os pais:/).textContent()) ?? '')?.[1];
+    driver.once('dialog', (d) => d.accept());
+    await driver.getByRole('button', { name: 'Gerar novo código' }).click();
+    await expect(driver.getByText(new RegExp(`Código de convite para os pais: (?!${before})[0-9a-f]{8}`))).toBeVisible();
   } finally {
     // limpeza: apaga as duas contas (e, em cascata, van, aluno e viagens)
     await cleanup(guardian);

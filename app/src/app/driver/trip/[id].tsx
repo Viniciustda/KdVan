@@ -6,7 +6,7 @@ import { friendlyError } from '../../../lib/errors';
 import { supabase } from '../../../lib/supabase';
 import { useTheme, useUi } from '../../../lib/theme';
 import { stopTracking } from '../../../lib/tracking';
-import { byDropOrder, byPickupOrder, dropPlaceOf, groupStops, pickupPlaceOf, type Group, type Place } from '../../../lib/tripPlan';
+import { byDropOrder, byPickupOrder, dropPlaceOf, groupStops, nearbyGroup, pickupPlaceOf, type Group, type Place } from '../../../lib/tripPlan';
 import { confirmAction } from '../../../lib/ui';
 import { directionLabel } from '../../../lib/types';
 import { useTrip } from '../../../lib/useTrip';
@@ -16,6 +16,7 @@ import { LiveMap } from '../../../components/Map';
 import { NoticeForm } from '../../../components/driver/NoticeForm';
 import { StopGroupCard } from '../../../components/driver/StopGroupCard';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
 import { Screen } from '../../../components/ui/Screen';
 import { ScreenState } from '../../../components/ui/ScreenState';
 import { Text } from '../../../components/ui/Text';
@@ -43,6 +44,10 @@ export default function TripScreen() {
 
   const pickupGroups = useMemo<Group[]>(() => groupStops(pending, pickupPlaceOf(!!toSchool)).sort(byPickupOrder), [pending, toSchool]);
   const dropGroups = useMemo<Group[]>(() => groupStops([...pending, ...onboard], dropPlaceOf(!!toSchool)).sort(byDropOrder), [pending, onboard, toSchool]);
+
+  // Chegada assistida: perto de uma parada, sugere o toque certo (embarque ou entrega) sem procurar na lista
+  const arrivalMode = pending.length > 0 ? 'pickup' : 'drop';
+  const arrived = active ? nearbyGroup(gps.me, arrivalMode === 'pickup' ? pickupGroups : dropGroups) : null;
 
   if (loading) return <Screen><ScreenState kind="loading" count={3} /></Screen>;
   if (error || !trip || !van) return <Screen><ScreenState kind="error" message={error ?? undefined} onRetry={reload} /></Screen>;
@@ -90,6 +95,17 @@ export default function TripScreen() {
         <Button flex={1} title="Recalcular rota" variant="secondary" onPress={planner.replan} />
         <Button flex={1} title={gps.simulating ? 'Parar simulação' : 'Simular GPS'} variant="secondary" onPress={gps.toggleSimulating} />
       </View>
+
+      {arrived && (
+        <Card tone="info">
+          <Text style={{ fontWeight: '700' }} accessibilityLiveRegion="polite">📍 Você chegou em {arrived.place.label}</Text>
+          {arrivalMode === 'pickup' ? (
+            <Button title={`Embarcou (${arrived.stops.length})`} onPress={() => onMark('picked_up', arrived.stops)} />
+          ) : arrived.stops.some((s) => s.status === 'picked_up') ? (
+            <Button title="Entregar todos a bordo" onPress={() => onMark('dropped_off', arrived.stops.filter((s) => s.status === 'picked_up'))} />
+          ) : null}
+        </Card>
+      )}
 
       {active && <NoticeForm tripId={trip.id} />}
 

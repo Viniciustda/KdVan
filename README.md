@@ -38,6 +38,7 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Recuperação de senha, Termos de Uso e Política de Privacidade com aceite registrado (LGPD), relatório de falhas do app.
 - [x] Motorista cadastra alunos cujo responsável ainda não usa o app (controla a presença e envia um código para o responsável assumir).
 - [x] Resumo dos últimos 7 dias para o motorista (viagens, entregas, ausências, alertas).
+- [x] Preferências de aviso (tipos e horário de silêncio), resumo da viagem com horários reais, chegada assistida, "faltam N paradas", van editável com código regenerável.
 - [x] Histórico de viagens, aviso de atraso do motorista, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
 - [ ] Provedor de rotas/geocodificação pago em produção.
 
@@ -50,7 +51,7 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
-Banco (104 verificações em 5 arquivos, revertidas no fim): `bash supabase/tests/run.sh --linked` (ou `--local` com `supabase start`). E2E (Playwright, 2 sessões: motorista + responsável): `cd app && npm run e2e`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
+Banco (126 verificações em 6 arquivos, revertidas no fim): `bash supabase/tests/run.sh --linked` (ou `--local` com `supabase start`). E2E (Playwright, 2 sessões: motorista + responsável): `cd app && npm run e2e`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 

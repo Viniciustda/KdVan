@@ -1,4 +1,5 @@
 import { formatDay, formatTime } from '../../lib/dates';
+import { formatDuration, minutesBetween } from '../../lib/tripStats';
 import { useUi } from '../../lib/theme';
 import type { HistoryRow } from '../../lib/useChild';
 import { Card } from '../ui/Card';
@@ -15,8 +16,8 @@ export function HistoryList({ rows }: { rows: HistoryRow[] }) {
           <Text key={h.id}>
             {formatDay(h.trips.date)} · {h.trips.direction === 'to_school' ? 'Ida' : 'Volta'} ·{' '}
             {h.status === 'dropped_off'
-              ? `${h.trips.direction === 'to_school' ? 'chegou na escola' : 'chegou em casa'} às ${formatTime(h.completed_at)}`
-              : `a bordo desde ${formatTime(h.completed_at)}`}
+              ? `buscado ${formatTime(h.picked_at)} → ${h.trips.direction === 'to_school' ? 'escola' : 'casa'} ${formatTime(h.dropped_at)} (${formatDuration(minutesBetween(h.picked_at, h.dropped_at))})`
+              : `a bordo desde ${formatTime(h.picked_at ?? h.completed_at)}`}
           </Text>
         ))}
       </Card>

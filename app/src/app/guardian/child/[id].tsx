@@ -31,7 +31,7 @@ export default function ChildScreen() {
   if (loading) return <Screen><ScreenState kind="loading" count={3} /></Screen>;
   if (error || !data) return <Screen><ScreenState kind="error" message={error ?? undefined} onRetry={reload} /></Screen>;
 
-  const { student, school, knownSchools, van, schedules, overrides, closures, trips, stops, guardians, history } = data;
+  const { student, school, knownSchools, van, schedules, overrides, closures, trips, stops, guardians, history, ahead } = data;
   const isOwner = student.guardian_id === uid;
 
   function unlink() {
@@ -61,7 +61,7 @@ export default function ChildScreen() {
         <VanLinkCard studentId={student.id} onLinked={reload} />
       ) : (
         <TodayCard day={day} student={student} school={school} van={van} trips={trips} stops={stops} loc={loc}
-          closure={day in closures ? { reason: closures[day] } : null} />
+          closure={day in closures ? { reason: closures[day] } : null} ahead={ahead} />
       )}
       <WeeklyRoutine studentId={student.id} schedules={schedules} onChanged={reload} />
       <NextDays studentId={student.id} userId={uid} today={day} days={days} schedules={schedules} overrides={overrides} closures={closures} onChanged={reload} />

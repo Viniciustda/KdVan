@@ -95,3 +95,24 @@ export const byPickupOrder = (a: Group, b: Group) =>
   Math.min(...a.stops.map((s) => s.position)) - Math.min(...b.stops.map((s) => s.position));
 export const byDropOrder = (a: Group, b: Group) =>
   Math.min(...a.stops.map((s) => s.drop_position ?? 9999)) - Math.min(...b.stops.map((s) => s.drop_position ?? 9999));
+
+/** Distância (m) entre dois pontos, sem depender do módulo de rotas (evita ciclo de imports). */
+function meters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Chegada assistida: se a van está a menos de `radius` metros do local de algum grupo, devolve o mais próximo.
+ * Serve para sugerir "Chegou em X? Embarcou?" sem o motorista procurar na lista.
+ */
+export function nearbyGroup(position: { lat: number; lng: number } | null, groups: Group[], radius = 80): Group | null {
+  if (!position) return null;
+  let best: Group | null = null, bestD = Infinity;
+  for (const g of groups) {
+    const d = meters(position, g.place);
+    if (d <= radius && d < bestD) { best = g; bestD = d; }
+  }
+  return best;
+}

@@ -33,9 +33,9 @@ function statusText(trip: Trip, stop: TripStop | undefined, c: Palette): { text:
 }
 
 /** "Hoje": situação da viagem, status do filho e mapa ao vivo com a van. */
-export function TodayCard({ day, student, school, van, trips, stops, loc, closure }: {
+export function TodayCard({ day, student, school, van, trips, stops, loc, closure, ahead }: {
   day: string; student: Student; school: School | null; van: Van | null;
-  trips: Trip[]; stops: TripStop[]; loc: VanLocation | null; closure: { reason: string | null } | null;
+  trips: Trip[]; stops: TripStop[]; loc: VanLocation | null; closure: { reason: string | null } | null; ahead: number | null;
 }) {
   const ui = useUi();
   const { colors, isDark } = useTheme();
@@ -71,6 +71,11 @@ export function TodayCard({ day, student, school, van, trips, stops, loc, closur
         <>
           <Text style={ui.muted}>{directionLabel[shownTrip.direction]} · {shownTrip.status === 'in_progress' ? 'em andamento' : 'concluída'}</Text>
           <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: '700', color: status.color }}>{status.text}</Text>
+          {activeTrip && ahead != null && (
+            <Text style={ui.muted}>
+              {ahead === 0 ? 'Você é a próxima parada da van.' : `Faltam ${ahead} parada${ahead > 1 ? 's' : ''} antes da sua.`}
+            </Text>
+          )}
         </>
       ) : (
         !closure && <Text style={ui.muted}>A viagem de hoje ainda não começou.</Text>

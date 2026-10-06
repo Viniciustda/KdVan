@@ -17,6 +17,7 @@ export type TripStop = {
   id: string; trip_id: string; student_id: string; position: number;
   status: StopStatus; eta: string | null; completed_at: string | null;
   drop_position: number | null; dropoff_eta: string | null;
+  picked_at: string | null; dropped_at: string | null;
   alt_label: string | null; alt_lat: number | null; alt_lng: number | null;
 };
 export type VanLocation = { van_id: string; lat: number; lng: number; heading: number | null; updated_at: string };

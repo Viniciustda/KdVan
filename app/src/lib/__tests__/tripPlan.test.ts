@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { TripPlan } from '../route';
-import { byDropOrder, byPickupOrder, groupStops, homePlace, planInput, planPatches, schoolPlace, type Stop } from '../tripPlan';
+import { byDropOrder, byPickupOrder, groupStops, homePlace, nearbyGroup, planInput, planPatches, schoolPlace, type Stop } from '../tripPlan';
 
 function stop(id: string, over: Partial<Stop> = {}, student: Partial<Stop['students']> = {}): Stop {
   return {
-    id, trip_id: 't', student_id: `st-${id}`, position: 1, status: 'pending', eta: null, completed_at: null,
+    id, trip_id: 't', student_id: `st-${id}`, position: 1, status: 'pending', eta: null, completed_at: null, picked_at: null, dropped_at: null,
     drop_position: null, dropoff_eta: null, alt_label: null, alt_lat: null, alt_lng: null,
     students: {
       name: `Aluno ${id}`, home_address: 'rua', home_lat: -23.5, home_lng: -46.6, school_start: null, school_end: null,
@@ -83,5 +83,28 @@ describe('planPatches / ordenação', () => {
     expect([...g].sort(byPickupOrder).map((x) => x.stops[0].id)).toEqual(['2', '1']);
     const d = groupStops([stop('1', { drop_position: 2 }), stop('2', { drop_position: null })], homePlace);
     expect([...d].sort(byDropOrder).map((x) => x.stops[0].id)).toEqual(['1', '2']); // sem posição vai por último
+  });
+});
+
+
+describe('nearbyGroup (chegada assistida)', () => {
+  const groups = groupStops([stop('1'), stop('2', {}, { home_lat: -23.51, home_lng: -46.61 })], homePlace);
+
+  it('sem posição, não sugere nada', () => {
+    expect(nearbyGroup(null, groups)).toBeNull();
+  });
+
+  it('dentro do raio devolve o local mais próximo', () => {
+    // ~11 m da casa do aluno 1
+    expect(nearbyGroup({ lat: -23.5001, lng: -46.6 }, groups)?.stops[0].id).toBe('1');
+  });
+
+  it('fora do raio não sugere', () => {
+    expect(nearbyGroup({ lat: -23.505, lng: -46.605 }, groups, 80)).toBeNull();
+  });
+
+  it('com dois locais no raio escolhe o mais perto', () => {
+    const close = groupStops([stop('a', {}, { home_lat: -23.5, home_lng: -46.6 }), stop('b', {}, { home_lat: -23.50005, home_lng: -46.6 })], homePlace);
+    expect(nearbyGroup({ lat: -23.50004, lng: -46.6 }, close, 100)?.stops[0].id).toBe('b');
   });
 });

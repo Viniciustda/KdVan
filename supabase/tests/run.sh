@@ -9,7 +9,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 failed=0; total=0
 
-for suite in rls privacy coguardians features driver_students; do
+for suite in rls privacy coguardians features driver_students phase_d; do
   if [ "$target" = "--linked" ]; then
     out="$(supabase db query --linked -f "$here/$suite.sql" 2>&1)"; status=$?
     ok="$(grep -c '"ok": true' <<<"$out" || true)"; bad="$(grep -c '"ok": false' <<<"$out" || true)"

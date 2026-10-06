@@ -5,6 +5,7 @@ import { friendlyError } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { useUi } from '../lib/theme';
 import { confirmAction, notify } from '../lib/ui';
+import { NotificationPrefs } from './NotificationPrefs';
 import { Button } from './ui/Button';
 import { Field } from './ui/Field';
 import { Screen } from './ui/Screen';
@@ -54,6 +55,7 @@ export function SettingsScreen() {
         returnKeyType="done" value={phone} onChangeText={setPhone} onSubmitEditing={save} />
       <Button title="Salvar" loading={busy} onPress={save} />
       <Button title="Sair" variant="secondary" onPress={signOut} />
+      <NotificationPrefs />
       <Text style={ui.h2} accessibilityRole="header">Privacidade</Text>
       <Link href="/privacy" style={ui.link}>Política de Privacidade</Link>
       <Link href="/terms" style={ui.link}>Termos de Uso</Link>

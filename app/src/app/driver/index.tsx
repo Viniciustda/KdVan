@@ -11,11 +11,12 @@ import { useDriverHome, type RosterRow } from '../../lib/useDriverHome';
 import { ClosureControl, DayPicker } from '../../components/driver/DayControls';
 import { DirectionCard } from '../../components/driver/DirectionCard';
 import { RosterCard } from '../../components/driver/RosterCard';
+import { VanCard } from '../../components/driver/VanCard';
 import { VanSetupForm } from '../../components/driver/VanSetupForm';
 import { WeekSummary } from '../../components/driver/WeekSummary';
 import { Onboarding, useOnboarding } from '../../components/Onboarding';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
+import { Chip } from '../../components/ui/Chip';
 import { Screen } from '../../components/ui/Screen';
 import { ScreenState } from '../../components/ui/ScreenState';
 import { Text } from '../../components/ui/Text';
@@ -80,11 +81,7 @@ export default function DriverHome() {
       <DayPicker days={days} day={day} closures={closures} onChange={setDay} />
       <ClosureControl vanId={van.id} day={day} isToday={isToday} closed={isClosed} reason={closures[day] ?? null} onChanged={reload} />
       {!isToday && <Text style={ui.muted}>Planejamento de {formatDay(day)}: só visualização. A viagem só pode ser iniciada no próprio dia.</Text>}
-      <Card>
-        <Text style={{ fontSize: 18, fontWeight: '700' }}>{van.name}{van.plate ? ` · ${van.plate}` : ''}</Text>
-        <Text style={ui.muted}>Escolas: {schools}</Text>
-        <Text>Código de convite para os pais: <Text style={{ fontWeight: '800' }} selectable>{van.invite_code}</Text></Text>
-      </Card>
+      <VanCard van={van} schools={schools} onChanged={reload} />
 
       {(['to_school', 'to_home'] as Direction[]).map((dir) => (
         <DirectionCard key={dir} dir={dir} roster={roster} trip={tripFor(dir)} isToday={isToday} closed={isClosed}
@@ -103,7 +100,10 @@ export default function DriverHome() {
       {history.length > 0 && (
         <>
           <Text style={ui.h2} accessibilityRole="header">Histórico de viagens</Text>
-          {history.map((h) => <Text key={h.id} style={ui.muted}>{formatDay(h.date)} · {directionLabel[h.direction]}</Text>)}
+          {history.map((h) => (
+            <Chip key={h.id} label={`${formatDay(h.date)} · ${directionLabel[h.direction]}`} accessibilityLabel={`Ver resumo da viagem de ${formatDay(h.date)}, ${directionLabel[h.direction]}`}
+              onPress={() => router.push({ pathname: '/driver/trip-summary/[id]', params: { id: h.id } })} />
+          ))}
         </>
       )}
     </Screen>
