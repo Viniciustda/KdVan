@@ -4,21 +4,21 @@ import { StyleSheet, useColorScheme } from 'react-native';
 export type Palette = {
   bg: string; surface: string; surfaceAlt: string;
   text: string; textMuted: string; border: string; borderStrong: string;
-  primary: string; onPrimary: string; ok: string; danger: string; blue: string; link: string;
+  primary: string; onPrimary: string; ok: string; danger: string; dangerSolid: string; blue: string; link: string;
   inputBg: string; shadow: string; overlay: string;
 };
 
 export const light: Palette = {
   bg: '#f4f5f7', surface: '#ffffff', surfaceAlt: '#f9fafb',
   text: '#111827', textMuted: '#667085', border: '#eceef2', borderStrong: '#d0d5dd',
-  primary: '#f5a623', onPrimary: '#111827', ok: '#16a34a', danger: '#dc2626', blue: '#2563eb', link: '#1d4ed8',
+  primary: '#f5a623', onPrimary: '#111827', ok: '#16a34a', danger: '#dc2626', dangerSolid: '#dc2626', blue: '#2563eb', link: '#1d4ed8',
   inputBg: '#ffffff', shadow: '#101828', overlay: 'rgba(17,24,39,0.9)',
 };
 
 export const dark: Palette = {
   bg: '#0f1115', surface: '#1a1d23', surfaceAlt: '#20242b',
   text: '#f3f4f6', textMuted: '#9aa3b2', border: '#2a2f38', borderStrong: '#3a404b',
-  primary: '#f5a623', onPrimary: '#111827', ok: '#34d399', danger: '#f87171', blue: '#60a5fa', link: '#93c5fd',
+  primary: '#f5a623', onPrimary: '#111827', ok: '#34d399', danger: '#f87171', dangerSolid: '#dc2626', blue: '#60a5fa', link: '#93c5fd',
   inputBg: '#1a1d23', shadow: '#000000', overlay: 'rgba(243,244,246,0.95)',
 };
 
@@ -55,7 +55,7 @@ export function makeUi(c: Palette) {
     chipTextActive: { color: c.onPrimary, fontWeight: '700' },
     buttonSecondary: { borderWidth: 1, borderColor: c.borderStrong, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12, alignItems: 'center', backgroundColor: c.surface, minHeight: HIT, justifyContent: 'center' },
     buttonSecondaryText: { color: c.text, fontWeight: '600' },
-    buttonDanger: { backgroundColor: c.danger, paddingVertical: 15, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
+    buttonDanger: { backgroundColor: c.dangerSolid, paddingVertical: 15, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
     buttonDangerText: { color: '#ffffff', fontWeight: '700', fontSize: 16 },
     card: {
       borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 16, gap: 8, backgroundColor: c.surface,

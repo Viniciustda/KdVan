@@ -10,6 +10,7 @@ import type { Schedule, Student } from '../../lib/types';
 import { useLoader } from '../../lib/useLoader';
 import { ChildCard, type ChildRow } from '../../components/guardian/ChildCard';
 import { RedeemCode } from '../../components/guardian/RedeemCode';
+import { Onboarding, useOnboarding } from '../../components/Onboarding';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
@@ -24,6 +25,7 @@ export default function GuardianHome() {
   const toast = useToast();
   const day = today();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const onboarding = useOnboarding('guardian');
 
   const fetchRows = useCallback(async (): Promise<ChildRow[]> => {
     const students = mustList<Student>(await supabase.from('students').select('*').order('name'));
@@ -67,6 +69,7 @@ export default function GuardianHome() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
+      <Onboarding role="guardian" visible={onboarding.visible} onFinish={onboarding.finish} />
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(day)}.</Text>
       {staleError && <Text style={ui.error} accessibilityLiveRegion="polite">Não foi possível atualizar: {staleError}</Text>}
       {loading ? (

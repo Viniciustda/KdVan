@@ -13,6 +13,7 @@ import { DirectionCard } from '../../components/driver/DirectionCard';
 import { RosterCard } from '../../components/driver/RosterCard';
 import { VanSetupForm } from '../../components/driver/VanSetupForm';
 import { WeekSummary } from '../../components/driver/WeekSummary';
+import { Onboarding, useOnboarding } from '../../components/Onboarding';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Screen } from '../../components/ui/Screen';
@@ -27,6 +28,7 @@ export default function DriverHome() {
   const toast = useToast();
   const { data, loading, error, staleError, refreshing, refresh, reload, day, setDay, days, realToday, isToday } = useDriverHome();
   const [starting, setStarting] = useState<Direction | null>(null);
+  const onboarding = useOnboarding('driver');
 
   if (loading) return <Screen><ScreenState kind="loading" count={3} /></Screen>;
   // só mostra o cadastro de van quando a consulta DEU CERTO e voltou vazia (evita criar uma 2ª van por falha de rede)
@@ -65,6 +67,7 @@ export default function DriverHome() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
+      <Onboarding role="driver" visible={onboarding.visible} onFinish={onboarding.finish} />
       <Text style={ui.muted}>Olá, {profile?.full_name}. Hoje é {formatDay(realToday)}.</Text>
       {staleError && <Text style={ui.error} accessibilityLiveRegion="polite">Não foi possível atualizar: {staleError}</Text>}
       <DayPicker days={days} day={day} closures={closures} onChange={setDay} />

@@ -20,7 +20,7 @@ export function Button({ title, variant = 'primary', loading, disabled, style, f
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     secondary: { bg: colors.surface, fg: colors.text, border: colors.borderStrong },
-    danger: { bg: colors.danger, fg: '#ffffff', border: colors.danger },
+    danger: { bg: colors.dangerSolid, fg: '#ffffff', border: colors.dangerSolid },
     ghost: { bg: 'transparent', fg: colors.link, border: 'transparent' },
   }[variant];
   const big = variant === 'primary' || variant === 'danger';

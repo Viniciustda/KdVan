@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [toast, opacity]);
 
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
-  const bg = toast?.tone === 'error' ? colors.danger : toast?.tone === 'info' ? colors.blue : colors.ok;
+  const bg = toast?.tone === 'error' ? colors.dangerSolid : toast?.tone === 'info' ? colors.blue : colors.ok;
   return (
     <Ctx.Provider value={api}>
       {children}
