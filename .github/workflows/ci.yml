@@ -19,3 +19,14 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Sobe o Supabase local e aplica todas as migrations
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,supavisor,postgres-meta,storage-api
+      - name: Suítes SQL (regras de acesso, privacidade, funcionalidades)
+        run: bash supabase/tests/run.sh --local

@@ -13,10 +13,19 @@ insert into auth.users (id, email, raw_user_meta_data) values
 
 insert into vans (id, driver_id, name) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001', 'Van de fora');
 
--- dados "da vítima": usa o pai/motorista/aluno reais já existentes
+-- dados "da vítima" (criados aqui mesmo: a suíte não depende de nenhum dado pré-existente)
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000a001', 'victim.guardian@example.com', '{"role":"guardian","full_name":"Pai Vítima"}'),
+  ('00000000-0000-0000-0000-00000000a002', 'victim.driver@example.com',   '{"role":"driver","full_name":"Motorista Vítima"}');
+insert into vans (id, driver_id, name) values ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000a002', 'Van vítima');
+insert into students (id, guardian_id, van_id, name, home_address, home_lat, home_lng)
+  values ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-0000000000a9', 'Aluno vítima', 'rua', -23.5, -46.6);
+insert into schedules (student_id, weekday) select '00000000-0000-0000-0000-0000000000a5', d from generate_series(0, 6) d;
+insert into notifications (user_id, title, body) values ('00000000-0000-0000-0000-00000000a001', 'x', 'y');
+
 create temp table ctx as
   select s.id as student_id, s.guardian_id as g_id, v.driver_id as d_id, v.id as van_id
-    from students s join vans v on v.id = s.van_id order by s.name limit 1;
+    from students s join vans v on v.id = s.van_id where s.id = '00000000-0000-0000-0000-0000000000a5';
 grant select on ctx to authenticated, anon;
 
 create or replace function pg_temp.as_user(p_uid uuid) returns void language plpgsql as $$
