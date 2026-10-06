@@ -40,9 +40,17 @@ export async function startTracking(vanId: string): Promise<{ ok: boolean; messa
       notificationBody: 'Compartilhando a localização da van com os pais',
     },
   });
-  return bg.status === 'granted'
+  // no iOS o pedido volta antes de o usuário responder ao 2º aviso: relê o estado real
+  return bg.status === 'granted' || (await hasBackgroundPermission())
     ? { ok: true }
-    : { ok: true, message: 'Sem permissão "sempre": a localização só é enviada com o app aberto' };
+    : { ok: true, message: NO_ALWAYS_MESSAGE };
+}
+
+export const NO_ALWAYS_MESSAGE = 'Sem permissão "sempre": a localização só é enviada com o app aberto';
+
+export async function hasBackgroundPermission(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  try { return (await Location.getBackgroundPermissionsAsync()).status === 'granted'; } catch { return false; }
 }
 
 export async function stopTracking(): Promise<void> {

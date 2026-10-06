@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { supabase } from './supabase';
-import { startTracking } from './tracking';
+import { hasBackgroundPermission, NO_ALWAYS_MESSAGE, startTracking } from './tracking';
 import type { LatLng } from './types';
 import { useLatest } from './useLatest';
 
@@ -50,6 +50,17 @@ export function useTripGps(vanId: string | undefined, active: boolean, geometry:
     })();
     return () => { sub?.remove(); };
   }, [vanId, simulating, active, publish, positionRef]);
+
+  // o aviso "sem permissão sempre" some assim que o usuário concede (2º aviso do iOS ou Ajustes)
+  const noAlways = gpsError === NO_ALWAYS_MESSAGE;
+  useEffect(() => {
+    if (!noAlways) return;
+    let stopped = false;
+    const recheck = async () => { if (!stopped && (await hasBackgroundPermission())) setGpsError(null); };
+    const timer = setInterval(recheck, 2000);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') recheck(); });
+    return () => { stopped = true; clearInterval(timer); sub.remove(); };
+  }, [noAlways]);
 
   useEffect(() => {
     if (!simulating) return;
