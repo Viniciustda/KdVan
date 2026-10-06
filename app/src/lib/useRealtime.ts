@@ -17,7 +17,8 @@ export function useRealtime(name: string, specs: Spec[], onChange: (table: strin
       ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: s.table, filter: s.filter } as any,
         (p) => cb.current(s.table, p));
     }
-    ch.subscribe();
+    // ao concluir a inscrição, avisa a tela para se atualizar: eventos ocorridos durante a inscrição não chegam por aqui
+    ch.subscribe((status) => { if (status === 'SUBSCRIBED') cb.current('__subscribed__', null); });
     const off = onReconnect(() => cb.current('__reconnect__', null));
     return () => { off(); supabase.removeChannel(ch); };
   }, [name, key, enabled, cb]);

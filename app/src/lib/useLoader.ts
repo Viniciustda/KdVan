@@ -86,7 +86,7 @@ export function useLoader<T>(
   // tempo real (com debounce para juntar rajadas de eventos)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useRealtime(realtime?.name ?? 'noop', realtime?.specs ?? [], (table) => {
-    if (table === '__reconnect__') return; // já tratado acima
+    if (table === '__reconnect__') return; // já tratado acima (onReconnect)
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => { run(); }, 250);
   }, !!realtime && (realtime.enabled ?? true) && enabled);

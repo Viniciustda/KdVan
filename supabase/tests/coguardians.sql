@@ -27,12 +27,18 @@ declare
   x constant uuid := '00000000-0000-0000-0000-0000000e0003';
   d constant uuid := '00000000-0000-0000-0000-0000000e0004';
   s constant uuid := '00000000-0000-0000-0000-0000000e0051';
-  code text; n int; failed boolean;
+  code text; n int; failed boolean; sid2 uuid;
 begin
   -- dono criador também está vinculado
   reset role;
   select count(*) into n from student_guardians where student_id = s and guardian_id = o;
   perform pg_temp.check('dono vinculado automaticamente', n = 1);
+
+  -- o dono cadastra o aluno e recebe a linha de volta (INSERT ... RETURNING), como o app faz
+  perform pg_temp.as_user(o);
+  insert into students (id, guardian_id, name, home_address, home_lat, home_lng)
+    values ('00000000-0000-0000-0000-0000000e0052', o, 'Novo', 'rua', -23.5, -46.6) returning id into sid2;
+  perform pg_temp.check('dono cadastra aluno e lê o retorno do insert', sid2 is not null);
 
   -- só o dono convida
   perform pg_temp.as_user(x);

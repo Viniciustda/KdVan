@@ -3,7 +3,7 @@
 O que já está pronto e o que ainda depende de decisões/contas suas.
 
 ## Já implementado
-- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (102 verificações).
+- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (104 verificações).
 - Limite de tentativas de código de convite (10 erros / 15 min por usuário).
 - Viagem esquecida aberta é encerrada sozinha após 6 h (pg_cron, a cada 15 min) e a localização é apagada.
 - Exclusão de conta em cascata; localização da van apagada ao fim da viagem.

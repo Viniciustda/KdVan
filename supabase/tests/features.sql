@@ -128,6 +128,11 @@ begin
   begin perform van_week_summary(v); exception when others then failed := true; end;
   perform pg_temp.check('estranho não vê o resumo da van', failed);
 
+  -- ===== tempo real: toda tabela que o app assina precisa estar publicada =====
+  select count(*) into n from unnest(array['notifications','schedule_overrides','students','trip_stops','trips','van_closures','van_locations']) t
+   where not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t);
+  perform pg_temp.check('todas as tabelas assinadas pelo app estão na publicação realtime', n = 0);
+
   -- ===== registro de erros =====
   perform pg_temp.as_user(g);
   insert into client_errors (user_id, message, platform) values (g, 'falha de teste', 'ios');

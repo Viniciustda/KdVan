@@ -33,7 +33,14 @@ export default function DriverHome() {
   if (loading) return <Screen><ScreenState kind="loading" count={3} /></Screen>;
   // só mostra o cadastro de van quando a consulta DEU CERTO e voltou vazia (evita criar uma 2ª van por falha de rede)
   if (error || !data) return <Screen><ScreenState kind="error" message={error ?? undefined} onRetry={reload} /></Screen>;
-  if (!data.van) return <Screen center><VanSetupForm onCreated={reload} /></Screen>;
+  if (!data.van) {
+    return (
+      <Screen center>
+        <Onboarding role="driver" visible={onboarding.visible} onFinish={onboarding.finish} />
+        <VanSetupForm onCreated={reload} />
+      </Screen>
+    );
+  }
 
   const { van, roster, trips, closures, history, week } = data;
   const isClosed = day in closures;
