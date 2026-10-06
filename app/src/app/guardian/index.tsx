@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { clearOverride, goesAnyDirection, setDayAttendance, type Override } from '../../lib/attendance';
 import { useAuth } from '../../lib/auth';
@@ -9,6 +10,7 @@ import { useUi } from '../../lib/theme';
 import type { Schedule, Student } from '../../lib/types';
 import { useLoader } from '../../lib/useLoader';
 import { ChildCard, type ChildRow } from '../../components/guardian/ChildCard';
+import { PENDING_JOIN_KEY } from '../../lib/vanLink';
 import { RedeemCode } from '../../components/guardian/RedeemCode';
 import { Onboarding, useOnboarding } from '../../components/Onboarding';
 import { Button } from '../../components/ui/Button';
@@ -26,6 +28,13 @@ export default function GuardianHome() {
   const day = today();
   const [busyId, setBusyId] = useState<string | null>(null);
   const onboarding = useOnboarding('guardian');
+
+  // convite aberto antes do login: retoma de onde parou
+  useEffect(() => {
+    AsyncStorage.getItem(PENDING_JOIN_KEY).then((c) => {
+      if (c) { AsyncStorage.removeItem(PENDING_JOIN_KEY).catch(() => {}); router.push({ pathname: '/join', params: { code: c } }); }
+    }).catch(() => {});
+  }, [router]);
 
   const fetchRows = useCallback(async (): Promise<ChildRow[]> => {
     const students = mustList<Student>(await supabase.from('students').select('*').order('name'));

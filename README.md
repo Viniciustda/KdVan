@@ -15,7 +15,7 @@ App para o transporte escolar por van: o pai acompanha o filho em tempo real e a
 - Vê a rotina semanal e adiciona dias extras (ex.: evento escolar).
 
 **Motorista**
-- Lista de alunos da van (vinculados por código de convite).
+- Lista de alunos da van: o pai entra pelo código de convite ou envia um pedido pelo ID do motorista, que aceita ou recusa.
 - Ao iniciar a viagem, a rota é calculada só com os alunos que vão no dia.
 - Se um pai cancela durante a viagem, a parada some e a rota é recalculada.
 - Marca embarque e desembarque; o GPS é enviado enquanto o app está aberto (segundo plano: pendente).
@@ -36,7 +36,7 @@ Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A pr
 - [x] Motorista sem sinal: embarques/entregas ficam numa fila local e são enviados quando a conexão volta.
 - [x] Dia sem transporte (motorista cancela e avisa todos), local diferente por dia (ex.: casa dos avós) que muda a rota.
 - [x] Recuperação de senha, Termos de Uso e Política de Privacidade com aceite registrado (LGPD), relatório de falhas do app.
-- [x] Motorista cadastra alunos cujo responsável ainda não usa o app (controla a presença e envia um código para o responsável assumir).
+- [x] Quem cadastra o aluno é o responsável; ele entra na van pelo código de convite (direto) ou pelo ID do motorista (pedido que o motorista aceita ou recusa) e por link de convite.
 - [x] Resumo dos últimos 7 dias para o motorista (viagens, entregas, ausências, alertas).
 - [x] Preferências de aviso (tipos e horário de silêncio), resumo da viagem com horários reais, chegada assistida, "faltam N paradas", van editável com código regenerável.
 - [x] Histórico de viagens, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.

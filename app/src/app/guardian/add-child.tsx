@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../../lib/auth';
 import { friendlyError, mustList } from '../../lib/errors';
 import type { GeoResult } from '../../lib/geocode';
+import { joinVan } from '../../lib/vanLink';
 import { supabase } from '../../lib/supabase';
 import { useUi } from '../../lib/theme';
 import type { School } from '../../lib/types';
@@ -58,10 +59,13 @@ export default function AddChild() {
       }
       let linkNote = '';
       if (code.trim()) {
-        const { data: linked, error: e3 } = await supabase.rpc('link_student_to_van', { p_student_id: st.id, p_code: code });
-        if (e3 || !linked) linkNote = ' O código da van não funcionou: vincule depois na tela do filho.';
+        try {
+          const r = await joinVan(st.id, code);
+          if (r.kind === 'requested') linkNote = ' Pedido enviado ao motorista.';
+          else if (r.kind === 'invalid') linkNote = ` ${r.message} Vincule depois na tela do filho.`;
+        } catch { linkNote = ' Não consegui vincular à van agora: tente na tela do filho.'; }
       }
-      toast.show(`${name.trim()} cadastrado(a).${linkNote}`, linkNote ? 'info' : 'success');
+      toast.show(`${name.trim()} cadastrado(a).${linkNote}`, linkNote && !linkNote.includes('enviado') ? 'info' : 'success');
       router.back();
     } catch (err) {
       setErrors({ form: friendlyError(err) });
@@ -80,9 +84,9 @@ export default function AddChild() {
       {errors.school && <Text style={ui.error} accessibilityLiveRegion="polite">{errors.school}</Text>}
       <Text style={ui.h2} accessibilityRole="header">Dias da semana na van</Text>
       <WeekdayPicker value={days} onChange={setDays} />
-      <Text style={ui.h2} accessibilityRole="header">Código de convite da van</Text>
-      <Field placeholder="Código do motorista (opcional agora)" autoCapitalize="none" autoCorrect={false} returnKeyType="done"
-        value={code} onChangeText={setCode} onSubmitEditing={save} hint="Peça ao motorista. Você também pode vincular depois." />
+      <Text style={ui.h2} accessibilityRole="header">Van (opcional agora)</Text>
+      <Field placeholder="Código de convite ou ID do motorista" autoCapitalize="none" autoCorrect={false} returnKeyType="done"
+        value={code} onChangeText={setCode} onSubmitEditing={save} hint="Código de convite (8 caracteres) entra direto; ID do motorista (6) envia um pedido. Pode ser feito depois." />
       {errors.form && <Text style={ui.error} accessibilityLiveRegion="polite">{errors.form}</Text>}
       <Button title="Salvar" loading={busy} onPress={save} />
     </Screen>

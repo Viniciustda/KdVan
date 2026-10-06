@@ -2,8 +2,8 @@
 
 ## Primeiro acesso
 1. Crie sua conta escolhendo **“Sou motorista”**.
-2. Cadastre a **van** (nome e placa). O app mostra o **código da van**: envie aos pais (botão *Enviar código aos pais*).
-3. Pais que já usam o app informam o código ao cadastrar o filho. Para quem **ainda não usa o app**, toque em **+ Cadastrar aluno**: você registra a criança e envia um código para o responsável assumir depois.
+2. Cadastre a **van** (nome e placa). O app mostra o seu **ID de motorista** (6 caracteres) e o **código de convite** (8 caracteres). Toque em **Convidar pais** para mandar a mensagem pronta (WhatsApp, SMS).
+3. Quem cadastra o aluno é o **responsável**. Com o **código de convite** o filho entra direto na van; com o seu **ID** o responsável envia um **pedido**, que aparece no topo da sua tela em **Pedidos para entrar**. Veja o nome, o endereço e o contato e toque em **Aceitar** ou **Recusar**.
 
 ## No dia a dia
 - A tela inicial mostra **ida** e **volta** do dia, com quem vai. Use os dias no topo para ver os próximos 7 dias.

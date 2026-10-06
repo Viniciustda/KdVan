@@ -82,12 +82,15 @@ export function useChild(id: string) {
     deps: [id],
     realtime: {
       name: `child-${id}`,
-      enabled: !!vanId,
-      specs: vanId ? [
-        { table: 'trips', filter: `van_id=eq.${vanId}` },
-        { table: 'trip_stops', filter: `student_id=eq.${id}` },
-        { table: 'van_closures', filter: `van_id=eq.${vanId}` },
-      ] : [],
+      // sempre ligado: sem van, aguarda o aceite do pedido (mudança em students / van_join_requests)
+      specs: [
+        { table: 'students', filter: `id=eq.${id}` },
+        ...(vanId ? [
+          { table: 'trips', filter: `van_id=eq.${vanId}` },
+          { table: 'trip_stops', filter: `student_id=eq.${id}` },
+          { table: 'van_closures', filter: `van_id=eq.${vanId}` },
+        ] : []),
+      ],
     },
   });
 

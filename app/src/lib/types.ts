@@ -3,7 +3,7 @@ export type StopStatus = 'pending' | 'picked_up' | 'dropped_off' | 'skipped';
 export type TripStatus = 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
 
 export type Van = {
-  id: string; driver_id: string; name: string; plate: string | null; invite_code: string;
+  id: string; driver_id: string; name: string; plate: string | null; invite_code: string; public_id: string;
 };
 export type Student = {
   id: string; guardian_id: string; van_id: string | null; name: string;

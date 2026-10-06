@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useTheme } from '../../lib/theme';
 import { confirmAction } from '../../lib/ui';
 import type { Van } from '../../lib/types';
+import { inviteMessage } from '../../lib/vanLink';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field } from '../ui/Field';
@@ -33,11 +34,11 @@ export function VanCard({ van, schools, onChanged }: { van: Van; schools: string
     onChanged();
   }
 
-  async function shareVanCode() {
-    const message = `Para acompanhar seu filho na ${van.name} pelo app Transporte Escolar: instale o app, crie sua conta de responsável, cadastre seu filho e use o código da van: ${van.invite_code}`;
+  async function shareInvite() {
+    const message = inviteMessage(van);
     if (Platform.OS === 'web') {
-      try { await navigator.clipboard.writeText(message); toast.show('Mensagem copiada. Cole no WhatsApp ou SMS.'); }
-      catch { toast.show(`Código da van: ${van.invite_code}`, 'info'); }
+      try { await navigator.clipboard.writeText(message); toast.show('Convite copiado. Cole no WhatsApp ou SMS.'); }
+      catch { toast.show(`Código ${van.invite_code} · ID ${van.public_id}`, 'info'); }
       return;
     }
     await Share.share({ message });
@@ -67,8 +68,10 @@ export function VanCard({ van, schools, onChanged }: { van: Van; schools: string
     <Card>
       <Text style={{ fontSize: 18, fontWeight: '700' }}>{van.name}{van.plate ? ` · ${van.plate}` : ''}</Text>
       <Text style={{ color: colors.textMuted }}>Escolas: {schools}</Text>
-      <Text>Código de convite para os pais: <Text style={{ fontWeight: '800' }} selectable>{van.invite_code}</Text></Text>
-      <Button title="Enviar código aos pais" variant="secondary" onPress={shareVanCode} />
+      <Text>Seu ID de motorista: <Text style={{ fontWeight: '800' }} selectable>{van.public_id}</Text></Text>
+      <Text>Código de convite: <Text style={{ fontWeight: '800' }} selectable>{van.invite_code}</Text></Text>
+      <Text style={{ color: colors.textMuted }}>Com o código o pai entra direto. Com o seu ID ele envia um pedido e você aceita.</Text>
+      <Button title="Convidar pais" onPress={shareInvite} />
       <Button title="Editar van" variant="secondary" onPress={() => setEditing(true)} />
       <Button title="Gerar novo código" variant="ghost" onPress={regenerate} />
     </Card>

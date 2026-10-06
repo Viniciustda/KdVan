@@ -10,12 +10,12 @@ import { directionLabel, type Direction } from '../../lib/types';
 import { useDriverHome, type RosterRow } from '../../lib/useDriverHome';
 import { ClosureControl, DayPicker } from '../../components/driver/DayControls';
 import { DirectionCard } from '../../components/driver/DirectionCard';
+import { JoinRequests } from '../../components/driver/JoinRequests';
 import { RosterCard } from '../../components/driver/RosterCard';
 import { VanCard } from '../../components/driver/VanCard';
 import { VanSetupForm } from '../../components/driver/VanSetupForm';
 import { WeekSummary } from '../../components/driver/WeekSummary';
 import { Onboarding, useOnboarding } from '../../components/Onboarding';
-import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Screen } from '../../components/ui/Screen';
 import { ScreenState } from '../../components/ui/ScreenState';
@@ -43,7 +43,7 @@ export default function DriverHome() {
     );
   }
 
-  const { van, roster, trips, closures, history, week } = data;
+  const { van, roster, requests, trips, closures, history, week } = data;
   const isClosed = day in closures;
 
   async function start(dir: Direction) {
@@ -63,13 +63,6 @@ export default function DriverHome() {
     });
   }
 
-  async function toggleStudentDay(r: RosterRow, dir: Direction) {
-    const now = dir === 'to_school' ? r.to_school : r.to_home;
-    const { error: e } = await supabase.rpc('driver_set_attendance', { p_student: r.student_id, p_date: day, p_dir: dir, p_attending: !now });
-    if (e) return toast.show(friendlyError(e), 'error');
-    reload();
-  }
-
   const schools = [...new Set(roster.map((r) => r.school_name).filter(Boolean))].join(', ') || 'nenhuma ainda';
   const tripFor = (d: Direction) => (isToday ? trips.find((t) => t.direction === d) : undefined);
 
@@ -81,6 +74,7 @@ export default function DriverHome() {
       <DayPicker days={days} day={day} closures={closures} onChange={setDay} />
       <ClosureControl vanId={van.id} day={day} isToday={isToday} closed={isClosed} reason={closures[day] ?? null} onChanged={reload} />
       {!isToday && <Text style={ui.muted}>Planejamento de {formatDay(day)}: só visualização. A viagem só pode ser iniciada no próprio dia.</Text>}
+      <JoinRequests requests={requests} onChanged={reload} />
       <VanCard van={van} schools={schools} onChanged={reload} />
 
       {(['to_school', 'to_home'] as Direction[]).map((dir) => (
@@ -89,12 +83,11 @@ export default function DriverHome() {
       ))}
 
       <Text style={ui.h2} accessibilityRole="header">Alunos da van ({roster.length})</Text>
-      <Button title="+ Cadastrar aluno" onPress={() => router.push('/driver/add-student')} />
       {roster.length === 0 && (
-        <ScreenState kind="empty" title="Nenhum aluno ainda" message="Cadastre um aluno agora ou passe o código de convite aos pais." />
+        <ScreenState kind="empty" title="Nenhum aluno ainda" message="Toque em “Convidar pais” no cartão da van. Os pais cadastram o filho e entram com o código ou o seu ID." />
       )}
       {roster.map((r) => (
-        <RosterCard key={r.student_id} r={r} day={day} isToday={isToday} onToggleDay={(dir) => toggleStudentDay(r, dir)} onRemove={() => remove(r)} />
+        <RosterCard key={r.student_id} r={r} day={day} isToday={isToday} onRemove={() => remove(r)} />
       ))}
       <WeekSummary week={week} today={realToday} />
       {history.length > 0 && (

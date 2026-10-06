@@ -17,8 +17,8 @@ import { Text } from '../components/ui/Text';
 import { ToastProvider } from '../components/ui/Toast';
 import '../lib/tracking';
 
-/** Rotas acessíveis com ou sem login (textos legais e troca de senha pelo link do e-mail). */
-const OPEN_ROUTES = ['terms', 'privacy', 'reset-password'];
+/** Rotas acessíveis com ou sem login (textos legais, troca de senha pelo link do e-mail e convite da van). */
+const OPEN_ROUTES = ['terms', 'privacy', 'reset-password', 'join'];
 
 function Gate() {
   const { session, profile, loading, profileError, retryProfile, signOut } = useAuth();
