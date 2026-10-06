@@ -51,11 +51,11 @@ eas build --profile development --platform ios   # ou android
 ```
 
 ## Testes
-Banco (126 verificações em 6 arquivos, revertidas no fim): `bash supabase/tests/run.sh --linked` (ou `--local` com `supabase start`). E2E (Playwright, 2 sessões: motorista + responsável): `cd app && npm run e2e`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
+Banco (133 verificações em 7 arquivos, revertidas no fim): `bash supabase/tests/run.sh --linked` (ou `--local` com `supabase start`). E2E (Playwright, 2 sessões: motorista + responsável): `cd app && npm run e2e`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
 
 `cd app && npm test` (regra de presença e planejamento de rota).
 
-Arquitetura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Produção: [docs/PRODUCAO.md](docs/PRODUCAO.md).
+Arquitetura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Produção: [docs/PRODUCAO.md](docs/PRODUCAO.md) · Operação: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Guias: [motorista](docs/GUIA-MOTORISTA.md), [responsável](docs/GUIA-RESPONSAVEL.md).
 
 ## Rodando
 ```bash
