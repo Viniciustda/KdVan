@@ -104,6 +104,13 @@
       ]
     ],
     "scheme": "transporteescolar",
-    "description": "Acompanhe o transporte escolar do seu filho em tempo real e avise o motorista com um toque."
+    "description": "Acompanhe o transporte escolar do seu filho em tempo real e avise o motorista com um toque.",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "bd037a91-7da6-427b-9f2c-b38da92aec83"
+      }
+    },
+    "owner": "justbrendos-team"
   }
 }
