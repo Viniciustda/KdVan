@@ -1,11 +1,16 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { friendlyError } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
-import { useTheme, useUi } from '../../lib/theme';
+import { useUi } from '../../lib/theme';
 import type { School, Student } from '../../lib/types';
 import { SchoolPicker, emptySchool, resolveSchoolId, schoolError, type SchoolInput } from '../SchoolPicker';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { IconButton } from '../ui/IconButton';
+import { IconCircle } from '../ui/IconCircle';
+import { ListRow } from '../ui/ListRow';
+import { Section } from '../ui/Section';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
 
@@ -13,7 +18,6 @@ export function SchoolSection({ student, school, known, isOwner, onSaved }: {
   student: Student; school: School | null; known: School[]; isOwner: boolean; onSaved: () => void;
 }) {
   const ui = useUi();
-  const { colors } = useTheme();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState<SchoolInput>(emptySchool);
@@ -40,27 +44,28 @@ export function SchoolSection({ student, school, known, isOwner, onSaved }: {
     setBusy(false);
   }
 
+  const startEdit = () => { setInput({ ...emptySchool, existing: school, start, end }); setError(null); setEditing(true); };
+  const times = start || end ? `Entrada ${start || '—'} · Saída ${end || '—'}` : null;
+
   return (
-    <Card>
-      <Text style={ui.h2} accessibilityRole="header">Escola</Text>
-      {!editing ? (
-        <>
-          <Text style={{ fontWeight: '600' }}>{school?.name ?? 'Sem escola definida'}</Text>
-          {school?.address && <Text style={{ color: colors.textMuted }}>{school.address}</Text>}
-          {(start || end) && <Text style={{ color: colors.textMuted }}>Entrada {start || '—'} · Saída {end || '—'}</Text>}
-          {isOwner && (
-            <Button title={school ? 'Alterar escola' : 'Definir escola'} variant="secondary"
-              onPress={() => { setInput({ ...emptySchool, existing: school, start, end }); setError(null); setEditing(true); }} />
-          )}
-        </>
-      ) : (
-        <>
-          <SchoolPicker value={input} known={known} onChange={setInput} />
-          {error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
-          <Button title="Salvar escola" loading={busy} onPress={save} />
-          <Button title="Cancelar" variant="secondary" onPress={() => setEditing(false)} />
-        </>
-      )}
-    </Card>
+    <>
+      <Section title="Escola" />
+      <Card>
+        {!editing ? (
+          <ListRow left={<IconCircle name="school" tone="ok" />} title={school?.name ?? 'Sem escola definida'}
+            subtitle={[school?.address?.split(',').slice(0, 2).join(','), times].filter(Boolean).join('\n') || null}
+            right={isOwner ? <IconButton icon="create-outline" label={school ? 'Alterar escola' : 'Definir escola'} onPress={startEdit} /> : undefined} />
+        ) : (
+          <>
+            <SchoolPicker value={input} known={known} onChange={setInput} />
+            {error && <Text style={ui.error} accessibilityLiveRegion="polite">{error}</Text>}
+            <View style={ui.row}>
+              <Button flex={1} title="Cancelar" variant="secondary" onPress={() => setEditing(false)} />
+              <Button flex={1} title="Salvar escola" loading={busy} onPress={save} />
+            </View>
+          </>
+        )}
+      </Card>
+    </>
   );
 }

@@ -8,9 +8,10 @@ export function useStackOptions() {
   return {
     headerTitleAlign: 'center' as const,
     headerShadowVisible: false,
-    headerStyle: { backgroundColor: colors.surface },
+    headerBackButtonDisplayMode: 'minimal' as const,
+    headerStyle: { backgroundColor: colors.bg },
     headerTintColor: colors.text,
-    headerTitleStyle: { color: colors.text },
+    headerTitleStyle: { color: colors.text, fontWeight: '700' as const, fontSize: 17 },
     contentStyle: { backgroundColor: colors.bg },
   };
 }

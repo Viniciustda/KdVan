@@ -1,29 +1,36 @@
 import { ActivityIndicator, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { HIT, useTheme } from '../../lib/theme';
+import { HIT, radius, useTheme } from '../../lib/theme';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'danger' | 'dangerSoft' | 'soft' | 'ghost';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   title: string;
   variant?: Variant;
   loading?: boolean;
+  /** Ícone à esquerda do texto. */
+  icon?: IconName;
+  /** Botão menor (ações secundárias dentro de cartões). */
+  small?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Largura por flex (para botões lado a lado). */
   flex?: number;
 };
 
 /** Botão com feedback ao toque (opacidade + ripple), estado de carregamento e alvo de toque ≥ 46. */
-export function Button({ title, variant = 'primary', loading, disabled, style, flex, onPress, ...rest }: ButtonProps) {
+export function Button({ title, variant = 'primary', loading, disabled, style, flex, icon, small, onPress, ...rest }: ButtonProps) {
   const { colors } = useTheme();
   const off = !!disabled || !!loading;
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
     secondary: { bg: colors.surface, fg: colors.text, border: colors.borderStrong },
     danger: { bg: colors.dangerSolid, fg: '#ffffff', border: colors.dangerSolid },
+    dangerSoft: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerSoft },
+    soft: { bg: colors.primarySoft, fg: colors.primaryText, border: colors.primarySoft },
     ghost: { bg: 'transparent', fg: colors.link, border: 'transparent' },
   }[variant];
-  const big = variant === 'primary' || variant === 'danger';
+  const big = !small && variant !== 'ghost' && variant !== 'secondary';
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,8 +43,8 @@ export function Button({ title, variant = 'primary', loading, disabled, style, f
       {...rest}
       style={({ pressed }) => [
         {
-          backgroundColor: palette.bg, borderColor: palette.border, borderWidth: variant === 'primary' || variant === 'danger' ? 0 : 1,
-          borderRadius: 12, minHeight: big ? 50 : HIT, paddingVertical: big ? 14 : 11, paddingHorizontal: 16,
+          backgroundColor: palette.bg, borderColor: palette.border, borderWidth: variant === 'secondary' ? 1 : 0,
+          borderRadius: radius.md, minHeight: big ? 52 : small ? 40 : HIT, paddingVertical: big ? 14 : small ? 8 : 11, paddingHorizontal: small ? 12 : 16,
           alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
           opacity: off ? 0.5 : pressed ? 0.8 : 1, transform: [{ scale: pressed && !off ? 0.985 : 1 }],
         },
@@ -45,8 +52,8 @@ export function Button({ title, variant = 'primary', loading, disabled, style, f
         style,
       ]}
     >
-      {loading && <ActivityIndicator color={palette.fg} />}
-      <Text style={{ color: palette.fg, fontWeight: big ? '700' : '600', fontSize: big ? 16 : 15 }}>{title}</Text>
+      {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Icon name={icon} size={small ? 17 : 20} color={palette.fg} /> : null}
+      <Text style={{ color: palette.fg, fontWeight: big ? '700' : '600', fontSize: big ? 16 : small ? 14 : 15 }}>{title}</Text>
     </Pressable>
   );
 }

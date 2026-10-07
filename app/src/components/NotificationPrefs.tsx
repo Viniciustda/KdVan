@@ -9,6 +9,7 @@ import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { Field } from './ui/Field';
 import { ScreenState } from './ui/ScreenState';
+import { Section } from './ui/Section';
 import { Text } from './ui/Text';
 import { useToast } from './ui/Toast';
 
@@ -68,12 +69,12 @@ export function NotificationPrefs() {
 
   return (
     <>
-      <Text style={ui.h2} accessibilityRole="header">Notificações</Text>
+      <Section title="Notificações" />
       <Card>
-        {options.map((o) => {
+        {options.map((o, i) => {
           const muted = prefs[o.key as keyof Prefs] as boolean;
           return (
-            <View key={o.key} style={[ui.row, { alignItems: 'center' }]}>
+            <View key={o.key} style={[ui.row, { alignItems: 'center', borderTopWidth: i ? 1 : 0, borderTopColor: colors.border, paddingTop: i ? 10 : 0 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600' }}>{o.label}</Text>
                 <Text style={{ color: colors.textMuted, fontSize: 13 }}>{o.hint}</Text>
@@ -92,7 +93,7 @@ export function NotificationPrefs() {
         </Text>
       </Card>
       <Card>
-        <Text style={{ fontWeight: '600' }}>Não incomodar</Text>
+        <Text style={{ fontWeight: '600' }}>🌙 Não incomodar</Text>
         <Text style={{ color: colors.textMuted, fontSize: 13 }}>
           Neste horário os avisos comuns ficam só na lista do app, sem som nem vibração. Horário de Brasília.
         </Text>
@@ -100,8 +101,8 @@ export function NotificationPrefs() {
           <View style={{ flex: 1 }}><Field label="Das" placeholder="22:00" keyboardType="numbers-and-punctuation" maxLength={5} value={from ?? prefs.quiet_from ?? ''} onChangeText={setFrom} /></View>
           <View style={{ flex: 1 }}><Field label="Até" placeholder="06:00" keyboardType="numbers-and-punctuation" maxLength={5} value={to ?? prefs.quiet_to ?? ''} onChangeText={setTo} /></View>
         </View>
-        <Button title="Salvar horário" loading={busy} onPress={() => saveQuiet(false)} />
-        {hasQuiet && <Button title="Remover horário de silêncio" variant="secondary" onPress={() => saveQuiet(true)} />}
+        <Button title="Salvar horário" variant="secondary" loading={busy} onPress={() => saveQuiet(false)} />
+        {hasQuiet && <Button title="Remover horário de silêncio" variant="ghost" small onPress={() => saveQuiet(true)} />}
       </Card>
     </>
   );

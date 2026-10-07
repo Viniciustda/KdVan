@@ -37,7 +37,7 @@ describe('ChildCard', () => {
 
   it('dia sem transporte: avisa e não oferece botões de presença', () => {
     render(<ChildCard row={row({ closed: true })} day={DAY} busy={false} onOpen={noop} onToggle={noop} onReset={noop} />);
-    expect(screen.getByText('🚫 Hoje não há transporte')).toBeTruthy();
+    expect(screen.getByText('Hoje não há transporte')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Meu filho/ })).toBeNull();
   });
 
@@ -52,5 +52,28 @@ describe('ChildCard', () => {
     expect(screen.getByText(/Sem van vinculada/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir Ana' }));
     expect(onOpen).toHaveBeenCalled();
+  });
+});
+
+describe('ChildCard ao vivo', () => {
+  const trip = (status: 'in_progress' | 'completed', direction: 'to_school' | 'to_home' = 'to_school') =>
+    ({ id: `t-${direction}`, van_id: 'v', date: DAY, direction, status });
+  const stop = (status: 'pending' | 'picked_up' | 'dropped_off', direction: 'to_school' | 'to_home' = 'to_school') => ({
+    id: `s-${direction}`, trip_id: `t-${direction}`, student_id: 's1', position: 0, status, eta: null, completed_at: '2026-10-05T07:10:00',
+    drop_position: null, dropoff_eta: null, picked_at: null, dropped_at: null, alt_label: null, alt_lat: null, alt_lng: null,
+  });
+
+  it('mostra a situação da viagem no lugar da rotina', () => {
+    render(<ChildCard row={row({ trips: [trip('in_progress')], stops: [stop('pending')] })} day={DAY} busy={false} onOpen={noop} onToggle={noop} onReset={noop} />);
+    expect(screen.getByText('Van a caminho')).toBeTruthy();
+    expect(screen.queryByText(/Hoje: ida vai/)).toBeNull();
+  });
+
+  it('dia encerrado (ida e volta concluídas) não oferece mais o "não vai hoje"', () => {
+    const trips = [trip('completed'), trip('completed', 'to_home')];
+    const stops = [stop('dropped_off'), stop('dropped_off', 'to_home')];
+    render(<ChildCard row={row({ trips, stops })} day={DAY} busy={false} onOpen={noop} onToggle={noop} onReset={noop} />);
+    expect(screen.getByText(/Chegou em casa às/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Meu filho/ })).toBeNull();
   });
 });

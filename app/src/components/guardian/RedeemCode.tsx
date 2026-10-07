@@ -3,12 +3,12 @@ import { friendlyError } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
 import { useUi } from '../../lib/theme';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
 
-/** "Tenho um código": resgata o código do motorista (aluno pré-cadastrado) ou o convite de outro responsável. */
+/** "Tenho um código": resgata o código do motorista (aluno pré-cadastrado) ou o convite de outro responsável. Fica recolhido. */
 export function RedeemCode({ onDone }: { onDone: () => void }) {
   const ui = useUi();
   const toast = useToast();
@@ -20,7 +20,7 @@ export function RedeemCode({ onDone }: { onDone: () => void }) {
     if (busy) return;
     if (code.trim().length < 6) return setError('Digite o código completo.');
     setBusy(true); setError(null);
-    const { data, error: err } = await supabase.rpc('redeem_code', { p_code: code });
+    const { data, error: err } = await supabase.rpc('redeem_code', { p_code: code.trim() });
     setBusy(false);
     if (err) return setError(friendlyError(err));
     if (!data) return setError('Código inválido ou já usado. Confira com o motorista ou peça um novo ao outro responsável.');
@@ -30,12 +30,11 @@ export function RedeemCode({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Card>
-      <Text style={ui.h2} accessibilityRole="header">Tenho um código de convite</Text>
-      <Text style={ui.muted}>Use o código enviado pelo motorista (que já cadastrou seu filho) ou por outro responsável.</Text>
+    <Disclosure title="Tenho um código de convite" icon="key-outline">
+      <Text style={ui.muted}>Use o código enviado por outro responsável (para acompanhar junto) ou pelo motorista que já cadastrou seu filho.</Text>
       <Field label="Código" placeholder="ex.: 60df6aa6" autoCapitalize="none" autoCorrect={false} returnKeyType="go"
         value={code} onChangeText={setCode} onSubmitEditing={submit} error={error} />
       <Button title="Acompanhar filho" variant="secondary" loading={busy} onPress={submit} />
-    </Card>
+    </Disclosure>
   );
 }

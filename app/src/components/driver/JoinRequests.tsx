@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { friendlyError } from '../../lib/errors';
+import { shortAddress } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { useUi } from '../../lib/theme';
 import type { JoinRequestRow } from '../../lib/useDriverHome';
+import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { IconButton } from '../ui/IconButton';
+import { Section } from '../ui/Section';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
 
@@ -28,18 +32,22 @@ export function JoinRequests({ requests, onChanged }: { requests: JoinRequestRow
 
   return (
     <>
-      <Text style={ui.h2} accessibilityRole="header">Pedidos para entrar ({requests.length})</Text>
+      <Section title={`Pedidos para entrar (${requests.length})`} />
       {requests.map((r) => (
         <Card key={r.request_id} tone="info">
-          <Text style={{ fontWeight: '700', fontSize: 16 }}>{r.student_name}</Text>
-          <Text style={ui.muted}>{r.home_address}</Text>
-          {r.school_name && <Text style={ui.muted}>Escola: {r.school_name}</Text>}
-          <Text style={ui.muted}>Responsável: {r.guardian_name ?? 'não informado'}{r.guardian_phone ? ` · ${r.guardian_phone}` : ''}</Text>
-          <View style={ui.row}>
-            <Button flex={1} title="Aceitar" loading={busyId === r.request_id} onPress={() => answer(r, true)} />
-            <Button flex={1} title="Recusar" variant="secondary" disabled={busyId === r.request_id} onPress={() => answer(r, false)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Avatar name={r.student_name} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', fontSize: 16 }}>{r.student_name}</Text>
+              <Text style={ui.muted} numberOfLines={1}>{shortAddress(r.home_address)}{r.school_name ? ` · ${r.school_name}` : ''}</Text>
+              <Text style={ui.muted} numberOfLines={1}>Responsável: {r.guardian_name ?? 'não informado'}</Text>
+            </View>
+            {r.guardian_phone && <IconButton icon="call" tone="ok" filled label="Ligar para o responsável" onPress={() => Linking.openURL(`tel:${r.guardian_phone}`)} />}
           </View>
-          {r.guardian_phone && <Button title="Ligar para o responsável" variant="ghost" onPress={() => Linking.openURL(`tel:${r.guardian_phone}`)} />}
+          <View style={ui.row}>
+            <Button flex={1} title="Recusar" variant="secondary" disabled={busyId === r.request_id} onPress={() => answer(r, false)} />
+            <Button flex={1} title="Aceitar" icon="checkmark" loading={busyId === r.request_id} onPress={() => answer(r, true)} />
+          </View>
         </Card>
       ))}
     </>

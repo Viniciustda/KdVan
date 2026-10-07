@@ -38,3 +38,18 @@ export function etaText(iso: string | null, now: number = Date.now()): string {
   if (mins < 60) return `em ~${mins} min (${clock})`;
   return clock;
 }
+
+const weekdayLong = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const monthLong = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** "quarta-feira, 7 de outubro" */
+export function formatLongDay(s: string): string {
+  const d = parseDate(s);
+  return `${weekdayLong[d.getDay()]}, ${d.getDate()} de ${monthLong[d.getMonth()]}`;
+}
+
+/** Saudação pela hora do dia. */
+export function greeting(now: Date = new Date()): string {
+  const h = now.getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}

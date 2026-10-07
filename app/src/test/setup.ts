@@ -15,6 +15,9 @@ vi.mock('../lib/supabase', () => {
   };
 });
 
+// os ícones carregam fontes nativas: nos testes viram um elemento vazio
+vi.mock('@expo/vector-icons/Ionicons', () => ({ default: () => null }));
+
 // react-native-web usa APIs que o jsdom não tem
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 if (!window.matchMedia) {

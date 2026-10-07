@@ -46,3 +46,4 @@ yarn-error.*
 # Playwright
 playwright-report/
 test-results/
+e2e/.shoot.mjs

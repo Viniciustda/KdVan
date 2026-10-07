@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { attends, setAltPlace, setDayAttendance, type Override } from '../../lib/attendance';
 import { formatDay } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
+import { shortAddress } from '../../lib/format';
 import type { GeoResult } from '../../lib/geocode';
 import { useTheme, useUi } from '../../lib/theme';
 import type { Direction, Schedule } from '../../lib/types';
@@ -10,12 +11,15 @@ import { AddressPicker } from '../AddressPicker';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { IconButton } from '../ui/IconButton';
+import { Section } from '../ui/Section';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
 
 const DIRS: Direction[] = ['to_school', 'to_home'];
+const FIRST = 7;
 
-/** Próximos 14 dias: avisar que não vai, dia extra e local diferente por dia. */
+/** Próximos 14 dias: avisar que não vai, dia extra e local diferente por dia. Mostra uma semana e expande sob demanda. */
 export function NextDays({ studentId, userId, today, days, schedules, overrides, closures, onChanged }: {
   studentId: string; userId: string; today: string; days: string[];
   schedules: Schedule[]; overrides: Override[]; closures: Record<string, string | null>; onChanged: () => void;
@@ -25,13 +29,18 @@ export function NextDays({ studentId, userId, today, days, schedules, overrides,
   const toast = useToast();
   const [altDate, setAltDate] = useState<string | null>(null);
   const [altPick, setAltPick] = useState<GeoResult | null>(null);
+  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
 
   async function toggleDay(date: string, dir: Direction) {
+    if (busy) return;
+    setBusy(`${date}:${dir}`);
     try {
       const now = attends(schedules, overrides, date, dir);
       await setDayAttendance({ studentId, date, dir, want: !now, userId, schedules, overrides });
       onChanged();
     } catch (e) { toast.show(friendlyError(e), 'error'); }
+    finally { setBusy(null); }
   }
 
   async function saveAlt(date: string, place: GeoResult | null) {
@@ -45,18 +54,21 @@ export function NextDays({ studentId, userId, today, days, schedules, overrides,
     } catch (e) { toast.show(friendlyError(e), 'error'); }
   }
 
+  const shown = all ? days : days.slice(0, FIRST);
+  const dayLabel = (d: string, i: number) => (d === today ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d));
+
   return (
     <>
-      <Text style={ui.h2} accessibilityRole="header">Próximos dias</Text>
-      <Text style={ui.muted}>Toque em Ida/Volta para avisar que não vai ou adicionar um dia extra (ex.: evento escolar). Use 📍 para um local diferente no dia.</Text>
+      <Section title="Próximos dias" />
       <Card>
-        {days.map((date) => {
+        <Text style={[ui.muted, { fontSize: 13 }]}>Toque em Ida ou Volta para avisar que não vai ou incluir um dia extra. O 📍 muda o local de busca no dia.</Text>
+        {shown.map((date, i) => {
           const closed = date in closures;
           const alt = overrides.find((o) => o.date === date && o.alt_lat != null);
           return (
-            <View key={date} style={{ gap: 6 }}>
+            <View key={date} style={{ gap: 6, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.border, paddingTop: i === 0 ? 0 : 8 }}>
               <View style={[ui.row, { alignItems: 'center' }]}>
-                <Text style={{ width: 92, fontWeight: date === today ? '700' : '400' }}>{formatDay(date)}</Text>
+                <Text style={{ width: 82, fontWeight: date === today ? '800' : '500' }}>{dayLabel(date, i)}</Text>
                 {closed ? (
                   <Text style={{ flex: 1, color: colors.danger, fontWeight: '600' }}>🚫 Sem transporte{closures[date] ? `: ${closures[date]}` : ''}</Text>
                 ) : (
@@ -65,16 +77,17 @@ export function NextDays({ studentId, userId, today, days, schedules, overrides,
                       const on = attends(schedules, overrides, date, dir);
                       const changed = on !== attends(schedules, [], date, dir);
                       const label = (dir === 'to_school' ? 'Ida' : 'Volta') + (changed ? (on ? ' (extra)' : ' (não vai)') : '');
-                      return <Chip key={dir} flex={1} label={label} selected={on} tone={changed ? 'info' : undefined}
+                      return <Chip key={dir} flex={1} compact label={label} selected={on} tone={changed ? 'info' : undefined}
+                        disabled={busy === `${date}:${dir}`}
                         accessibilityLabel={`${formatDay(date)}, ${dir === 'to_school' ? 'ida' : 'volta'}: ${on ? 'vai' : 'não vai'}`}
                         onPress={() => toggleDay(date, dir)} />;
                     })}
-                    <Chip label="📍" tone={alt ? 'info' : undefined} accessibilityLabel={`Local diferente em ${formatDay(date)}`}
-                      onPress={() => { setAltPick(null); setAltDate(altDate === date ? null : date); }} />
+                    <IconButton icon={alt ? 'location' : 'location-outline'} tone={alt ? 'info' : 'neutral'} filled={!!alt}
+                      label={`Local diferente em ${formatDay(date)}`} onPress={() => { setAltPick(null); setAltDate(altDate === date ? null : date); }} />
                   </>
                 )}
               </View>
-              {alt && !closed && <Text style={ui.muted}>📍 Neste dia: {alt.alt_label}</Text>}
+              {alt && !closed && <Text style={[ui.muted, { fontSize: 13 }]}>📍 Neste dia: {shortAddress(alt.alt_label)}</Text>}
               {altDate === date && !closed && (
                 <Card tone="quiet">
                   <Text style={{ fontWeight: '600' }}>Local diferente em {formatDay(date)}</Text>
@@ -87,6 +100,9 @@ export function NextDays({ studentId, userId, today, days, schedules, overrides,
             </View>
           );
         })}
+        {days.length > FIRST && (
+          <Button title={all ? 'Mostrar menos' : 'Ver mais dias'} variant="ghost" icon={all ? 'chevron-up' : 'chevron-down'} onPress={() => setAll((v) => !v)} />
+        )}
       </Card>
     </>
   );

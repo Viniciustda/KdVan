@@ -21,21 +21,21 @@ test('motorista e responsável: cadastro, ausência em tempo real e viagem compl
     await driver.getByLabel('Nome da van').fill('Van E2E');
     await driver.getByRole('button', { name: 'Criar van' }).click();
     await expect(driver.getByText('Van E2E')).toBeVisible();
-    const codeText = await driver.getByText(/Código de convite:/).textContent();
+    const codeText = await driver.getByLabel(/Código de convite:/).getAttribute('aria-label');
     const vanCode = /:\s*([0-9a-f]{8})/.exec(codeText ?? '')?.[1];
     expect(vanCode, 'código de convite da van').toBeTruthy();
 
     // ---------- responsável cadastra o filho e vincula à van ----------
     await signUp(guardian, 'guardian', 'Responsável E2E', guardianEmail);
-    await guardian.getByRole('button', { name: '+ Adicionar filho' }).click();
+    await guardian.getByRole('button', { name: 'Adicionar filho' }).click();
     await guardian.getByLabel('Nome do filho(a)').fill('Ana E2E');
     await guardian.getByLabel('Rua, número, bairro, cidade').fill('Avenida Paulista 1000');
     await guardian.getByRole('button', { name: 'Buscar endereço' }).first().click();
-    await guardian.getByRole('button', { name: /Usar o endereço Avenida Paulista/ }).click();
+    await expect(guardian.getByText(/✓ Avenida Paulista/)).toBeVisible(); // resultado único: escolhido sozinho
     await guardian.getByLabel('Nome da escola').fill('Escola E2E');
     await guardian.getByLabel('Endereço da escola').fill('Avenida Paulista 2000');
-    await guardian.getByRole('button', { name: 'Buscar endereço' }).nth(1).click();
-    await guardian.getByRole('button', { name: /Usar o endereço Avenida Paulista/ }).click();
+    await guardian.getByRole('button', { name: 'Buscar endereço' }).click();
+    await expect(guardian.getByText(/✓ Avenida Paulista/)).toHaveCount(2);
     // todos os dias da semana (o teste roda em qualquer dia)
     await guardian.getByRole('button', { name: 'Dom' }).click();
     await guardian.getByRole('button', { name: 'Sáb' }).click();
@@ -46,12 +46,12 @@ test('motorista e responsável: cadastro, ausência em tempo real e viagem compl
     // ---------- "não vai hoje" chega ao motorista em tempo real ----------
     await driver.reload();
     await expect(driver.getByText('Alunos da van (1)')).toBeVisible();
-    await expect(driver.getByText('Hoje: ida ✅ · volta ✅')).toBeVisible();
+    await expect(driver.getByLabel('Ana E2E hoje: ida vai, volta vai')).toBeVisible();
     await guardian.getByRole('button', { name: 'Meu filho não vai hoje' }).click();
     await expect(guardian.getByText(/ida não vai · volta não vai/)).toBeVisible();
-    await expect(driver.getByText('Hoje: ida ❌ · volta ❌')).toBeVisible(); // realtime, sem recarregar
+    await expect(driver.getByLabel('Ana E2E hoje: ida não vai, volta não vai')).toBeVisible(); // realtime, sem recarregar
     await guardian.getByRole('button', { name: 'Voltar à rotina' }).click();
-    await expect(driver.getByText('Hoje: ida ✅ · volta ✅')).toBeVisible();
+    await expect(driver.getByLabel('Ana E2E hoje: ida vai, volta vai')).toBeVisible();
 
     // ---------- viagem de ida ----------
     await driver.getByRole('button', { name: 'Iniciar viagem' }).first().click();
@@ -71,10 +71,11 @@ test('motorista e responsável: cadastro, ausência em tempo real e viagem compl
 
     // ---------- horários reais: resumo para o motorista e histórico para o responsável ----------
     await driver.getByRole('button', { name: /Ver resumo da viagem/ }).first().click();
-    await expect(driver.getByText('✅ 1 entregue(s) · ✖ 0 ausência(s)')).toBeVisible();
+    await expect(driver.getByLabel('1 entregue(s), 0 ausência(s)')).toBeVisible();
     await expect(driver.getByText(/Embarque: \d{2}:\d{2} · Entrega: \d{2}:\d{2}/)).toBeVisible();
     await driver.goBack();
     await guardian.reload(); // continua na tela do filho
+    await guardian.getByRole('button', { name: /Histórico recente/ }).click();
     await expect(guardian.getByText(/buscado \d{2}:\d{2} → escola \d{2}:\d{2}/)).toBeVisible();
 
     // ---------- preferências de aviso persistem ----------
@@ -89,10 +90,10 @@ test('motorista e responsável: cadastro, ausência em tempo real e viagem compl
     await expect(guardian.getByRole('switch', { name: 'Receber aviso: Van chegando' })).not.toBeChecked();
 
     // ---------- código da van pode ser regenerado ----------
-    const before = /:\s*([0-9a-f]{8})/.exec((await driver.getByText(/Código de convite:/).textContent()) ?? '')?.[1];
+    const before = /:\s*([0-9a-f]{8})/.exec((await driver.getByLabel(/Código de convite:/).getAttribute('aria-label')) ?? '')?.[1];
     driver.once('dialog', (d) => d.accept());
     await driver.getByRole('button', { name: 'Gerar novo código' }).click();
-    await expect(driver.getByText(new RegExp(`Código de convite: (?!${before})[0-9a-f]{8}`))).toBeVisible();
+    await expect(driver.getByLabel(new RegExp(`Código de convite: (?!${before})[0-9a-f]{8}`))).toBeVisible();
   } finally {
     // limpeza: apaga as duas contas (e, em cascata, van, aluno e viagens)
     await cleanup(guardian);
@@ -114,21 +115,21 @@ test('pedido por ID do motorista: pai envia, motorista aceita e o filho entra na
     await driver.getByLabel('Nome da van').fill('Van Pedido');
     await driver.getByRole('button', { name: 'Criar van' }).click();
     await expect(driver.getByText('Van Pedido')).toBeVisible();
-    const idText = await driver.getByText(/Seu ID de motorista:/).textContent();
+    const idText = await driver.getByLabel(/Seu ID de motorista:/).getAttribute('aria-label');
     const driverId = /:\s*([0-9A-F]{6})/.exec(idText ?? '')?.[1];
     expect(driverId, 'ID do motorista').toBeTruthy();
 
     // o pai cadastra o filho SEM código e depois envia o pedido pela tela do filho
     await signUp(guardian, 'guardian', 'Responsável Pedido', uniqueEmail('guardian'));
-    await guardian.getByRole('button', { name: '+ Adicionar filho' }).click();
+    await guardian.getByRole('button', { name: 'Adicionar filho' }).click();
     await guardian.getByLabel('Nome do filho(a)').fill('Bia E2E');
     await guardian.getByLabel('Rua, número, bairro, cidade').fill('Avenida Paulista 1000');
     await guardian.getByRole('button', { name: 'Buscar endereço' }).first().click();
-    await guardian.getByRole('button', { name: /Usar o endereço Avenida Paulista/ }).click();
+    await expect(guardian.getByText(/✓ Avenida Paulista/)).toBeVisible(); // resultado único: escolhido sozinho
     await guardian.getByLabel('Nome da escola').fill('Escola E2E');
     await guardian.getByLabel('Endereço da escola').fill('Avenida Paulista 2000');
-    await guardian.getByRole('button', { name: 'Buscar endereço' }).nth(1).click();
-    await guardian.getByRole('button', { name: /Usar o endereço Avenida Paulista/ }).click();
+    await guardian.getByRole('button', { name: 'Buscar endereço' }).click();
+    await expect(guardian.getByText(/✓ Avenida Paulista/)).toHaveCount(2);
     await guardian.getByRole('button', { name: 'Salvar' }).click();
     await guardian.getByRole('button', { name: 'Abrir Bia E2E' }).click();
     await guardian.getByLabel('Código de convite ou ID do motorista').fill('FFFFFF');

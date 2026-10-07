@@ -3,14 +3,33 @@ import { Pressable, View, type TextInput as RNTextInput } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth, type Role } from '../../lib/auth';
 import { CONSENT_VERSION } from '../../lib/legal';
-import { useTheme, useUi } from '../../lib/theme';
+import { radius, useTheme, useUi } from '../../lib/theme';
 import { Button } from '../../components/ui/Button';
-import { Chip } from '../../components/ui/Chip';
 import { Field } from '../../components/ui/Field';
+import { Icon, type IconName } from '../../components/ui/Icon';
 import { Screen } from '../../components/ui/Screen';
 import { Text } from '../../components/ui/Text';
 
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'consent' | 'form', string>>;
+
+/** Cartão grande de escolha do perfil (pai/mãe ou motorista). */
+function RoleCard({ icon, title, hint, selected, onPress }: { icon: IconName; title: string; hint: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ selected }} onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1, padding: 14, gap: 6, borderRadius: radius.lg, borderWidth: 2, opacity: pressed ? 0.8 : 1,
+        borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface,
+      })}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Icon name={icon} size={28} color={selected ? colors.primaryText : colors.textMuted} />
+        <Icon name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? colors.primaryText : colors.borderStrong} />
+      </View>
+      <Text style={{ fontWeight: '700', fontSize: 16 }}>{title}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 13 }}>{hint}</Text>
+    </Pressable>
+  );
+}
 
 export default function Signup() {
   const { signUp } = useAuth();
@@ -44,11 +63,12 @@ export default function Signup() {
   }
 
   return (
-    <Screen center>
+    <Screen center contentStyle={{ maxWidth: 480, width: '100%', alignSelf: 'center' }}>
       <Text style={ui.title} accessibilityRole="header">Criar conta</Text>
+      <Text style={ui.muted}>Leva menos de um minuto. Quem é você?</Text>
       <View style={ui.row}>
-        <Chip flex={1} label="Sou pai/mãe" selected={role === 'guardian'} onPress={() => setRole('guardian')} />
-        <Chip flex={1} label="Sou motorista" selected={role === 'driver'} onPress={() => setRole('driver')} />
+        <RoleCard icon="people-outline" title="Sou pai/mãe" hint="Acompanho meu filho" selected={role === 'guardian'} onPress={() => setRole('guardian')} />
+        <RoleCard icon="bus-outline" title="Sou motorista" hint="Levo os alunos" selected={role === 'driver'} onPress={() => setRole('driver')} />
       </View>
       <Field label="Nome completo" placeholder="Seu nome" autoComplete="name" textContentType="name" returnKeyType="next"
         value={fullName} onChangeText={setFullName} error={errors.name} onSubmitEditing={() => phoneRef.current?.focus()} blurOnSubmit={false} />
@@ -60,18 +80,23 @@ export default function Signup() {
         onSubmitEditing={() => passRef.current?.focus()} blurOnSubmit={false} />
       <Field ref={passRef} label="Senha" placeholder="Mínimo de 8 caracteres" secureTextEntry autoComplete="new-password"
         textContentType="newPassword" returnKeyType="done" value={password} onChangeText={setPassword} error={errors.password} onSubmitEditing={submit} />
-      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} style={[ui.row, { alignItems: 'flex-start', minHeight: 44 }]}
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} style={[ui.row, { alignItems: 'center', minHeight: 44, gap: 10 }]}
         onPress={() => setAccepted((v) => !v)}>
-        <Text style={{ fontSize: 22 }}>{accepted ? '☑' : '☐'}</Text>
-        <Text style={{ flex: 1 }}>
-          Li e aceito os <Link href="/terms" style={{ color: colors.link }}>Termos de Uso</Link> e a{' '}
-          <Link href="/privacy" style={{ color: colors.link }}>Política de Privacidade</Link>.
-        </Text>
+        <Icon name={accepted ? 'checkbox' : 'square-outline'} size={26} color={accepted ? colors.primary : colors.textMuted} />
+        <Text style={{ flex: 1 }}>Li e aceito os Termos de Uso e a Política de Privacidade.</Text>
       </Pressable>
+      {/* links fora da caixa de seleção: tocar para marcar nunca abre outra tela por engano */}
+      <View style={[ui.row, { paddingLeft: 36, gap: 16 }]}>
+        <Link href="/terms" style={{ color: colors.link, fontWeight: '600' }}>Ler os termos</Link>
+        <Link href="/privacy" style={{ color: colors.link, fontWeight: '600' }}>Ler a política</Link>
+      </View>
       {errors.consent && <Text accessibilityLiveRegion="polite" style={ui.error}>{errors.consent}</Text>}
       {errors.form && <Text accessibilityLiveRegion="polite" style={ui.error}>{errors.form}</Text>}
       <Button title="Cadastrar" loading={busy} onPress={submit} />
-      <Link href="/login" style={ui.link}>Já tenho conta</Link>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
+        <Text style={{ color: colors.textMuted }}>Já tem conta?</Text>
+        <Link href="/login" style={[ui.link, { marginTop: 0 }]}>Entrar</Link>
+      </View>
     </Screen>
   );
 }

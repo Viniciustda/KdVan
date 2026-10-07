@@ -90,3 +90,25 @@ describe('Card', () => {
     expect(screen.getByText('conteúdo')).toBeTruthy();
   });
 });
+
+describe('Disclosure', () => {
+  it('esconde o conteúdo até ser aberto', async () => {
+    const { Disclosure } = await import('../ui/Disclosure');
+    render(<Disclosure title="Gerenciar"><span>dentro</span></Disclosure>);
+    expect(screen.queryByText('dentro')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Gerenciar' }));
+    expect(screen.getByText('dentro')).toBeTruthy();
+  });
+});
+
+describe('ListRow e Pill', () => {
+  it('linha tocável chama onPress; selo mostra o texto', async () => {
+    const { ListRow } = await import('../ui/ListRow');
+    const { Pill } = await import('../ui/Pill');
+    const onPress = vi.fn();
+    render(<><ListRow title="Ter, 06/10" subtitle="Ida" onPress={onPress} accessibilityLabel="Ver resumo" /><Pill label="Vai hoje" tone="ok" /></>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resumo' }));
+    expect(onPress).toHaveBeenCalled();
+    expect(screen.getByText('Vai hoje')).toBeTruthy();
+  });
+});

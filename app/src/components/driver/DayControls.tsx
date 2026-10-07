@@ -1,38 +1,40 @@
 import { useState } from 'react';
-import { View } from 'react-native';
-import { formatDay } from '../../lib/dates';
+import { ScrollView, View } from 'react-native';
+import { formatDay, parseDate, weekdayShort } from '../../lib/dates';
 import { friendlyError } from '../../lib/errors';
 import { supabase } from '../../lib/supabase';
-import { useTheme, useUi } from '../../lib/theme';
 import { confirmAction } from '../../lib/ui';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Chip } from '../ui/Chip';
+import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
-import { Text } from '../ui/Text';
+import { Pill } from '../ui/Pill';
 import { useToast } from '../ui/Toast';
 
-/** Seletor dos próximos 7 dias (🚫 marca dias sem transporte). */
+/** Seletor dos próximos 7 dias numa faixa rolável (🚫 marca dias sem transporte). */
 export function DayPicker({ days, day, closures, onChange }: { days: string[]; day: string; closures: Record<string, string | null>; onChange: (d: string) => void }) {
-  const ui = useUi();
   return (
-    <View style={[ui.row, { flexWrap: 'wrap' }]}>
-      {days.map((d, i) => (
-        <Chip key={d} selected={d === day} onPress={() => onChange(d)}
-          label={`${d in closures ? '🚫 ' : ''}${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : formatDay(d)}`}
-          accessibilityLabel={`${i === 0 ? 'Hoje' : formatDay(d)}${d in closures ? ', sem transporte' : ''}`} />
-      ))}
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }} style={{ marginHorizontal: -16, paddingLeft: 16, flexGrow: 0 }}>
+      {days.map((d, i) => {
+        const closed = d in closures;
+        const label = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : `${weekdayShort[parseDate(d).getDay()]} ${parseDate(d).getDate()}`;
+        return (
+          <Chip key={d} selected={d === day} onPress={() => onChange(d)} label={`${closed ? '🚫 ' : ''}${label}`}
+            accessibilityLabel={`${i === 0 ? 'Hoje' : formatDay(d)}${closed ? ', sem transporte' : ''}`} />
+        );
+      })}
+    </ScrollView>
   );
 }
 
-/** Cancelar (ou reabrir) o dia inteiro: avisa todos os responsáveis da van. */
+/** Cancelar (ou reabrir) o dia inteiro: avisa todos os responsáveis da van. Fica recolhido até ser preciso. */
 export function ClosureControl({ vanId, day, isToday, closed, reason, onChanged }: {
   vanId: string; day: string; isToday: boolean; closed: boolean; reason: string | null; onChanged: () => void;
 }) {
-  const { colors } = useTheme();
   const toast = useToast();
   const [text, setText] = useState('');
+  const when = isToday ? 'hoje' : formatDay(day);
 
   function close() {
     confirmAction('Dia sem transporte', `Todos os responsáveis serão avisados de que não haverá transporte em ${formatDay(day)}.`, async () => {
@@ -54,15 +56,17 @@ export function ClosureControl({ vanId, day, isToday, closed, reason, onChanged 
   if (closed) {
     return (
       <Card tone="danger">
-        <Text style={{ color: colors.danger, fontWeight: '700' }}>🚫 Sem transporte em {formatDay(day)}{reason ? `: ${reason}` : ''}</Text>
+        <Pill big tone="danger" icon="close-circle" label={`Sem transporte ${when}${reason ? `: ${reason}` : ''}`} />
         <Button title="Reabrir este dia" variant="secondary" onPress={reopen} />
       </Card>
     );
   }
   return (
-    <Card>
-      <Field placeholder="Motivo (opcional): feriado, van na oficina…" value={text} onChangeText={setText} returnKeyType="done" />
-      <Button title={`Marcar ${isToday ? 'hoje' : formatDay(day)} como sem transporte`} variant="secondary" onPress={close} />
-    </Card>
+    <Disclosure title={`Não vai ter transporte ${when}?`} icon="calendar-clear-outline" subtitle="Feriado, van na oficina… avisa todos os pais de uma vez.">
+      <View style={{ gap: 8 }}>
+        <Field placeholder="Motivo (opcional): feriado, van na oficina…" value={text} onChangeText={setText} returnKeyType="done" />
+        <Button title={`Marcar ${when} como sem transporte`} variant="dangerSoft" onPress={close} />
+      </View>
+    </Disclosure>
   );
 }

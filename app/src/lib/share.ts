@@ -15,3 +15,11 @@ export async function shareCode(studentName: string, code: string) {
   }
   await Share.share({ message });
 }
+
+/** Compartilha um texto: menu do sistema no celular, área de transferência na web. */
+export async function shareMessage(message: string): Promise<'shared' | 'copied' | 'failed'> {
+  if (Platform.OS === 'web') {
+    try { await navigator.clipboard.writeText(message); return 'copied'; } catch { return 'failed'; }
+  }
+  try { await Share.share({ message }); return 'shared'; } catch { return 'failed'; }
+}

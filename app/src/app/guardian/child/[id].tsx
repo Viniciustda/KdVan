@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../../lib/auth';
 import { friendlyError } from '../../../lib/errors';
 import { supabase } from '../../../lib/supabase';
@@ -14,6 +14,8 @@ import { TodayCard } from '../../../components/guardian/TodayCard';
 import { VanLinkCard } from '../../../components/guardian/VanLinkCard';
 import { WeeklyRoutine } from '../../../components/guardian/WeeklyRoutine';
 import { Button } from '../../../components/ui/Button';
+import { Card } from '../../../components/ui/Card';
+import { Disclosure } from '../../../components/ui/Disclosure';
 import { Screen } from '../../../components/ui/Screen';
 import { ScreenState } from '../../../components/ui/ScreenState';
 import { Text } from '../../../components/ui/Text';
@@ -54,25 +56,27 @@ export default function ChildScreen() {
 
   return (
     <Screen onRefresh={refresh} refreshing={refreshing}>
+      <Stack.Screen options={{ title: student.name, headerTitle: '' }} />
       {staleError && <Text style={ui.error} accessibilityLiveRegion="polite">Não foi possível atualizar: {staleError}</Text>}
       <ChildHeader student={student} isOwner={isOwner} onSaved={reload} />
-      <SchoolSection student={student} school={school} known={knownSchools} isOwner={isOwner} onSaved={reload} />
       {!student.van_id && isOwner ? (
         <VanLinkCard studentId={student.id} onLinked={reload} />
       ) : (
         <TodayCard day={day} student={student} school={school} van={van} trips={trips} stops={stops} loc={loc}
           closure={day in closures ? { reason: closures[day] } : null} ahead={ahead} />
       )}
-      <WeeklyRoutine studentId={student.id} schedules={schedules} onChanged={reload} />
       <NextDays studentId={student.id} userId={uid} today={day} days={days} schedules={schedules} overrides={overrides} closures={closures} onChanged={reload} />
+      <WeeklyRoutine studentId={student.id} schedules={schedules} onChanged={reload} />
+      <SchoolSection student={student} school={school} known={knownSchools} isOwner={isOwner} onSaved={reload} />
+      <GuardiansSection studentId={student.id} studentName={student.name} guardians={guardians} userId={uid} isOwner={isOwner} onChanged={reload} onLeft={() => router.back()} />
       <HistoryList rows={history} />
-      <GuardiansSection studentId={student.id} guardians={guardians} userId={uid} isOwner={isOwner} onChanged={reload} onLeft={() => router.back()} />
       {isOwner && (
-        <>
-          <Text style={ui.h2} accessibilityRole="header">Gerenciar</Text>
-          {student.van_id && <Button title="Desvincular da van" variant="secondary" onPress={unlink} />}
-          <Button title="Remover filho" variant="danger" onPress={removeChild} />
-        </>
+        <Card>
+          <Disclosure title="Gerenciar" icon="ellipsis-horizontal-circle-outline">
+            {student.van_id && <Button title="Desvincular da van" icon="unlink-outline" variant="secondary" onPress={unlink} />}
+            <Button title="Remover filho" icon="trash-outline" variant="dangerSoft" onPress={removeChild} />
+          </Disclosure>
+        </Card>
       )}
     </Screen>
   );

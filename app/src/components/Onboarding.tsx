@@ -4,20 +4,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../lib/theme';
 import type { Role } from '../lib/auth';
 import { Button } from './ui/Button';
+import { IconCircle } from './ui/IconCircle';
+import type { IconName } from './ui/Icon';
 import { Text } from './ui/Text';
 
-type Step = { emoji: string; title: string; body: string };
+type Step = { icon: IconName; title: string; body: string };
 
 const STEPS: Record<Role, Step[]> = {
   guardian: [
-    { emoji: '🚐', title: 'Acompanhe seu filho', body: 'Veja a van no mapa em tempo real e receba um aviso quando seu filho for buscado e quando chegar na escola ou em casa.' },
-    { emoji: '👆', title: 'Avise com um toque', body: 'Seu filho não vai hoje? Toque em “Meu filho não vai hoje” e o motorista já fica sabendo — a rota é atualizada na hora.' },
-    { emoji: '🗓️', title: 'Flexível como a rotina', body: 'Combine dias extras, um endereço diferente (casa dos avós) e convide outro responsável para acompanhar junto.' },
+    { icon: 'bus-outline', title: 'Acompanhe seu filho', body: 'Veja a van no mapa em tempo real e receba um aviso quando seu filho for buscado e quando chegar na escola ou em casa.' },
+    { icon: 'hand-left-outline', title: 'Avise com um toque', body: 'Seu filho não vai hoje? Toque em “Meu filho não vai hoje” e o motorista já fica sabendo — a rota é atualizada na hora.' },
+    { icon: 'calendar-outline', title: 'Flexível como a rotina', body: 'Combine dias extras, um endereço diferente (casa dos avós) e convide outro responsável para acompanhar junto.' },
   ],
   driver: [
-    { emoji: '🧒', title: 'Cadastre seus alunos', body: 'Registre cada aluno ou passe o código da van aos pais. Quem ainda não usa o app pode assumir depois com um código.' },
-    { emoji: '🧭', title: 'Rota sempre atualizada', body: 'O app monta a melhor rota de buscas e entregas e a recalcula sozinho quando um pai avisa que a criança não vai.' },
-    { emoji: '📣', title: 'Pais tranquilos', body: 'Marque embarque e entrega com um toque. Os responsáveis são avisados.' },
+    { icon: 'people-outline', title: 'Convide os pais', body: 'Envie o convite da van pelo WhatsApp. Os pais cadastram o filho no app e ele aparece na sua lista.' },
+    { icon: 'navigate-outline', title: 'Rota sempre atualizada', body: 'O app monta a melhor rota de buscas e entregas e a recalcula sozinho quando um pai avisa que a criança não vai.' },
+    { icon: 'notifications-outline', title: 'Pais tranquilos', body: 'Marque embarque e entrega com um toque. Os responsáveis são avisados.' },
   ],
 };
 
@@ -48,8 +50,8 @@ export function Onboarding({ role, visible, onFinish }: { role: Role; visible: b
   return (
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onFinish}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 }}>
-        <View accessibilityViewIsModal style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 24, gap: 14, alignItems: 'center' }}>
-          <Text style={{ fontSize: 56 }}>{step.emoji}</Text>
+        <View accessibilityViewIsModal style={{ backgroundColor: colors.surface, borderRadius: 28, padding: 24, gap: 14, maxWidth: 440, width: '100%', alignSelf: 'center', alignItems: 'center' }}>
+          <IconCircle name={step.icon} size={84} />
           <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '800', textAlign: 'center' }}>{step.title}</Text>
           <Text style={{ textAlign: 'center', color: colors.textMuted, fontSize: 16, lineHeight: 22 }}>{step.body}</Text>
           <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Passo ${i + 1} de ${steps.length}`}>

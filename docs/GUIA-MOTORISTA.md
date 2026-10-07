@@ -11,10 +11,10 @@
 - Em cada parada: **Embarcou** / **Pular** (na busca) e **Entregue** (na entrega). Há botões para marcar todos de uma vez e **🧭 Navegar até aqui** (abre o app de mapas).
 - Chegou perto da parada? O app sugere o toque certo (“Você chegou em…”).
 - **Sem sinal?** Continue marcando: as ações ficam guardadas no celular e são enviadas quando a internet voltar.
-- **Finalizar viagem**: se ainda houver criança sem confirmação, o app pergunta e os responsáveis são avisados. Nunca marcamos “entregue” por você.
+- **Finalizar viagem**: quando todos foram entregues, o app finaliza sozinho em alguns segundos (toque em “Ainda não” para esperar). Se ainda houver criança sem confirmação, o app pergunta e os responsáveis são avisados. Nunca marcamos “entregue” por você.
 
 ## Dia sem transporte
-Na tela inicial, escolha o dia, escreva o motivo (opcional) e toque em **Marcar … como sem transporte**. Todos os responsáveis são avisados.
+Na tela inicial, escolha o dia, toque em **Não vai ter transporte…?**, escreva o motivo (opcional) e toque em **Marcar … como sem transporte**. Todos os responsáveis são avisados.
 
 ## Dicas
 - Mantenha a **localização “sempre”** permitida para os pais verem a van mesmo com a tela bloqueada.

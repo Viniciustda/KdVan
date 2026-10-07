@@ -1,17 +1,19 @@
 import { useRef, useState } from 'react';
-import type { TextInput as RNTextInput } from 'react-native';
+import { View, type TextInput as RNTextInput } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '../../lib/auth';
+import { useTheme, useUi } from '../../lib/theme';
+import { BrandMark } from '../../components/BrandMark';
 import { DebugLogin } from '../../components/DebugLogin';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { Screen } from '../../components/ui/Screen';
 import { Text } from '../../components/ui/Text';
-import { useUi } from '../../lib/theme';
 
 export default function Login() {
   const { signIn } = useAuth();
   const ui = useUi();
+  const { colors } = useTheme();
   const passwordRef = useRef<RNTextInput>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,8 +30,8 @@ export default function Login() {
   }
 
   return (
-    <Screen center>
-      <Text style={ui.title} accessibilityRole="header">Transporte Escolar</Text>
+    <Screen center contentStyle={{ maxWidth: 480, width: '100%', alignSelf: 'center' }}>
+      <BrandMark title="Transporte Escolar" subtitle="Acompanhe a van em tempo real e avise o motorista com um toque." />
       <Field
         label="E-mail" placeholder="voce@email.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
         autoComplete="email" textContentType="username" returnKeyType="next" value={email} onChangeText={setEmail}
@@ -40,9 +42,12 @@ export default function Login() {
         textContentType="password" returnKeyType="go" value={password} onChangeText={setPassword} onSubmitEditing={submit}
         error={error}
       />
-      <Button title="Entrar" loading={busy} onPress={submit} />
+      <Button title="Entrar" loading={busy} onPress={submit} style={{ marginTop: 4 }} />
       <Link href="/forgot-password" style={ui.link}>Esqueci minha senha</Link>
-      <Link href="/signup" style={ui.link}>Criar conta</Link>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
+        <Text style={{ color: colors.textMuted }}>Ainda não tem conta?</Text>
+        <Link href="/signup" style={[ui.link, { marginTop: 0 }]}>Criar conta</Link>
+      </View>
       <DebugLogin />
     </Screen>
   );

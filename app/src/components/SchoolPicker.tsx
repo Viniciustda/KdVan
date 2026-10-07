@@ -39,10 +39,10 @@ export function SchoolPicker({ value, known, onChange }: {
     <View style={{ gap: 10 }}>
       {known.length > 0 && (
         <>
-          <Text style={ui.muted}>Escolas já usadas:</Text>
+          <Text style={ui.muted}>Toque para escolher uma escola já cadastrada:</Text>
           <View style={[ui.row, { flexWrap: 'wrap' }]}>
             {known.map((k) => (
-              <Chip key={k.id} label={k.name} selected={value.existing?.id === k.id}
+              <Chip key={k.id} icon="school-outline" label={k.name} selected={value.existing?.id === k.id}
                 onPress={() => onChange({ ...value, existing: value.existing?.id === k.id ? null : k })} />
             ))}
           </View>

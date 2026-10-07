@@ -38,7 +38,7 @@ export function inviteMessage(van: Pick<Van, 'name' | 'invite_code' | 'public_id
   return [
     `Para o seu filho entrar na ${van.name} pelo app Transporte Escolar:`,
     '1. Instale o app, crie sua conta de responsável e cadastre seu filho.',
-    `2. Na tela do filho, em "Vincular a uma van", digite o código ${van.invite_code} (entra direto) ou o ID do motorista ${van.public_id} (envia um pedido para eu aceitar).`,
+    `2. Na tela do filho, em "Colocar na van", digite o código ${van.invite_code} (entra direto) ou o ID do motorista ${van.public_id} (envia um pedido para eu aceitar).`,
     `Se já tem o app, toque: ${inviteLink(van.invite_code)}`,
   ].join('\n');
 }
