@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { friendlyError } from '../../lib/errors';
 import { shortAddress } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
@@ -12,12 +12,14 @@ import { IconButton } from '../ui/IconButton';
 import { Section } from '../ui/Section';
 import { Text } from '../ui/Text';
 import { useToast } from '../ui/Toast';
+import { useLinks } from '../useLinks';
 
 /** Pedidos de pais para colocar o filho na van: aceitar entra na lista, recusar avisa o responsável. */
 export function JoinRequests({ requests, onChanged }: { requests: JoinRequestRow[]; onChanged: () => void }) {
   const ui = useUi();
   const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { call } = useLinks();
   if (requests.length === 0) return null;
 
   async function answer(r: JoinRequestRow, approve: boolean) {
@@ -42,7 +44,7 @@ export function JoinRequests({ requests, onChanged }: { requests: JoinRequestRow
               <Text style={ui.muted} numberOfLines={1}>{shortAddress(r.home_address)}{r.school_name ? ` · ${r.school_name}` : ''}</Text>
               <Text style={ui.muted} numberOfLines={1}>Responsável: {r.guardian_name ?? 'não informado'}</Text>
             </View>
-            {r.guardian_phone && <IconButton icon="call" tone="ok" filled label="Ligar para o responsável" onPress={() => Linking.openURL(`tel:${r.guardian_phone}`)} />}
+            {r.guardian_phone && <IconButton icon="call" tone="ok" filled label="Ligar para o responsável" onPress={() => call(r.guardian_phone)} />}
           </View>
           <View style={ui.row}>
             <Button flex={1} title="Recusar" variant="secondary" disabled={busyId === r.request_id} onPress={() => answer(r, false)} />

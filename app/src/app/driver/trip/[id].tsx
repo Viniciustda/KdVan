@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { LatLng } from '../../../lib/types';
 import { friendlyError } from '../../../lib/errors';
@@ -24,6 +24,7 @@ import { ScreenState } from '../../../components/ui/ScreenState';
 import { Section } from '../../../components/ui/Section';
 import { Text } from '../../../components/ui/Text';
 import { useToast } from '../../../components/ui/Toast';
+import { useLinks } from '../../../components/useLinks';
 
 /** Segundos até a viagem ser finalizada sozinha quando todos já foram entregues (dá tempo de cancelar). */
 const AUTO_FINISH_SECONDS = 8;
@@ -34,6 +35,7 @@ export default function TripScreen() {
   const ui = useUi();
   const { colors, isDark } = useTheme();
   const toast = useToast();
+  const links = useLinks();
   const { trip, van, stops, ops, mark, loading, error, staleError, reload } = useTrip(id);
 
   const toSchool = trip?.direction === 'to_school';
@@ -90,7 +92,7 @@ export default function TripScreen() {
     if (err) toast.show(err, 'error');
   }
 
-  const navigateTo = (p: Place) => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`);
+  const navigateTo = (p: Place) => links.navigate(p.lat, p.lng);
 
   function finish() {
     if (pending.length + onboard.length === 0) return doFinish();
