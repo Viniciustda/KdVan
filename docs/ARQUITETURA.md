@@ -5,12 +5,14 @@ App único (Expo / React Native) com dois perfis, **responsável** e **motorista
 
 ```
 app/ (Expo Router)                     supabase/
-  src/app/(auth)   login, cadastro       migrations/   0001…0018 (schema, RLS, RPCs, gatilhos)
+  src/app/(auth)   login, cadastro       migrations/   schema, RLS, RPCs, gatilhos (append-only)
   src/app/guardian telas do responsável  tests/        suítes SQL das regras de acesso
-  src/app/driver   telas do motorista    config.toml   configuração do projeto (CLI)
-  src/lib          regras puras + infra
-  src/components   mapa, seletores, avisos
+  src/app/driver   telas do motorista    seed.sql      dados de exemplo do banco local
+  src/lib          regras puras + infra  config.toml   configuração do projeto (CLI)
+  src/components   ui/ (design system), guardian/, driver/, mapa
 ```
+
+Como rodar, testar e publicar: [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
 ## Modelo de dados (resumo)
 - `profiles` (papel `guardian`/`driver`) ← criado por gatilho no cadastro.
@@ -52,5 +54,5 @@ Ida = busca em casa, entrega na escola. Volta = busca na escola, entrega em casa
 - Regras puras (presença, rota, datas, outbox) têm testes em `src/lib/__tests__`.
 
 ## Convenções
-- Migrations são append-only; rode os 3 testes SQL depois de cada uma.
-- `npx tsc --noEmit && npx expo lint && npm test` antes de commitar (o CI repete).
+- Migrations são append-only; rode `npm run db:test` (8 suítes SQL) depois de cada uma.
+- `npm run check` (tipos + lint + testes) antes de commitar; o CI repete e ainda roda as suítes SQL e o e2e.

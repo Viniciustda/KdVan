@@ -3,12 +3,12 @@
 O que já está pronto e o que ainda depende de decisões/contas suas.
 
 ## Já implementado
-- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (133 verificações, incluindo desempenho com 80 alunos).
+- Regras de acesso (RLS) testadas: `supabase/tests/*.sql` (161 verificações em 8 suítes, incluindo desempenho com 80 alunos).
 - Limite de tentativas de código de convite (10 erros / 15 min por usuário).
 - Viagem esquecida aberta é encerrada sozinha após 6 h (pg_cron, a cada 15 min) e a localização é apagada.
 - Exclusão de conta em cascata; localização da van apagada ao fim da viagem.
 - Funções auxiliares em schema `private` (não expostas pela API); anônimo não executa RPCs. `supabase db advisors --linked` sem alertas de segurança além dos RPCs intencionais.
-- CI (GitHub Actions): tipos + testes do app a cada push.
+- CI (GitHub Actions) a cada push: tipos, lint, testes do app, suítes SQL e e2e, com Supabase local criado do zero.
 
 ## Antes de publicar
 1. **Projeto Supabase de produção** separado do de desenvolvimento.

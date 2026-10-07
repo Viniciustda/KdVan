@@ -48,7 +48,12 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "vitest run",
+    "test:watch": "vitest",
     "lint": "expo lint",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && expo lint && vitest run",
+    "dev:local": "bash ../scripts/dev-local.sh",
+    "db:test": "bash ../supabase/tests/run.sh --local",
     "e2e": "expo export -p web && playwright test",
     "test:e2e": "playwright test"
   },

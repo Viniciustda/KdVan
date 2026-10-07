@@ -1,68 +1,66 @@
 # Transporte Escolar
 
-App para o transporte escolar por van: o pai acompanha o filho em tempo real e avisa o motorista com um toque; o motorista recebe a rota otimizada e atualizada automaticamente.
+App para o transporte escolar por van. O **responsável** acompanha o filho em tempo real e avisa o
+motorista com um toque; o **motorista** recebe a rota otimizada, atualizada sozinha quando alguém não vai.
 
-## Stack
-- **App**: React Native + Expo (TypeScript), em `app/`. Um único app com dois perfis (pai e motorista).
-- **Backend**: Supabase (Postgres, Auth, Realtime, RLS), em `supabase/`.
-- **Mapas/rota**: a definir (Google Maps / Mapbox Directions + otimização de paradas).
+Um único app (iOS, Android e web) com os dois perfis, feito com **Expo / React Native + TypeScript**
+sobre o **Supabase** (Postgres, Auth, Realtime, regras de acesso no banco).
 
-## Fluxos principais
-**Pai**
-- Vê o mapa com a van em tempo real durante a viagem e o ETA.
-- Recebe aviso quando o filho é buscado e quando chega à escola ou em casa.
-- Avisa "meu filho não vai hoje" com um toque.
-- Vê a rotina semanal e adiciona dias extras (ex.: evento escolar).
+## Comece aqui
+
+Primeira vez no projeto? Leia o **[Guia de desenvolvimento](docs/DESENVOLVIMENTO.md)**: instalação,
+como rodar em cada plataforma, onde fica cada coisa, testes, banco, build e problemas comuns.
+
+O caminho rápido (precisa de Node 22, Docker e o [Supabase CLI](https://supabase.com/docs/guides/cli)):
+
+```bash
+git clone git@github.com:Viniciustda/Transporte-Escolar.git && cd Transporte-Escolar
+cd app && npm ci && cd ..
+bash scripts/dev-local.sh      # banco local com dados de exemplo; gera app/.env.local
+cd app && npx expo start -c    # w = navegador · i = simulador iOS · a = Android
+```
+
+Na tela de login, use **Entrar como motorista / pai / mãe** (contas de exemplo; senha `senha-local-123`).
+
+## Comandos do dia a dia (em `app/`)
+
+| Comando | O que faz |
+|---|---|
+| `npx expo start -c` | roda o app (Metro) com cache limpo |
+| `npm run check` | tipos + lint + testes unitários (rode antes de commitar) |
+| `npm run test:watch` | testes unitários em modo observação |
+| `npm run db:test` | 161 verificações SQL de regras de acesso e funcionalidades (banco local) |
+| `npm run e2e` | ponta a ponta com Playwright (motorista + responsável em duas sessões) |
+| `npm run dev:local` | o mesmo que `bash scripts/dev-local.sh` |
+
+## O que o app faz
+
+**Responsável**
+- Cadastra o filho (endereço, escola, dias da semana) e o coloca na van pelo código de convite, pelo link
+  enviado pelo motorista ou por um pedido ao ID do motorista.
+- Vê no cartão do filho a situação ao vivo ("Van a caminho · em ~8 min", "Chegou na escola às 07:32")
+  e o mapa com a van durante a viagem.
+- Avisa "meu filho não vai hoje" com um toque, combina dias extras e um local diferente no dia.
+- Convida outro responsável para acompanhar junto; recebe avisos (embarque, chegada, van chegando).
 
 **Motorista**
-- Lista de alunos da van: o pai entra pelo código de convite ou envia um pedido pelo ID do motorista, que aceita ou recusa.
-- Ao iniciar a viagem, a rota é calculada só com os alunos que vão no dia.
-- Se um pai cancela durante a viagem, a parada some e a rota é recalculada.
-- Marca embarque e desembarque; o GPS é enviado enquanto o app está aberto (segundo plano: pendente).
+- Convida os pais (código e ID em destaque, compartilhar pelo WhatsApp) e aceita pedidos de entrada.
+- Vê quem vai em cada dia; a próxima viagem fica em destaque.
+- Viagem com rota otimizada (buscas, depois entregas, respeitando o horário das escolas), parada atual
+  destacada, chegada assistida por GPS e fim automático quando todos foram entregues.
+- Marca dia sem transporte (avisa todos os pais), vê o resumo da semana e o histórico com horários reais.
+- Funciona sem sinal: embarques e entregas ficam numa fila e são enviados quando a conexão volta.
 
-## Modelo de dados
-Ver [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql). A presença do dia é calculada assim: `schedules` (rotina semanal) + `schedule_overrides` (exceções por data). A viagem gera `trip_stops` a partir disso.
+## Documentação
 
-## Status
-- [x] Login e perfis (pai/motorista), vínculo da van por código de convite.
-- [x] Cadastro de van/escola e de filho (endereço geocodificado via Nominatim), rotina semanal.
-- [x] "Não vai hoje", dias específicos e dias extras; o motorista vê a mudança em tempo real.
-- [x] Rota otimizada (OSRM) recalculada automaticamente quando uma parada some; mapa Leaflet/OSM.
-- [x] Posição da van ao vivo para o pai; status do filho (buscado, a caminho, chegou).
-- [x] Avisos no app e push (buscado, chegou, van chegando, pai cancelou) — o push exige development build + `eas init`.
-- [x] GPS em segundo plano implementado (expo-task-manager); só testável em development build.
-- [x] Várias escolas por van: cada aluno tem a sua; rota em duas fases (buscas, depois entregas) respeitando o horário das escolas.
-- [x] Vários responsáveis por filho (convite de uso único, 7 dias; só o principal edita/remove).
-- [x] Motorista sem sinal: embarques/entregas ficam numa fila local e são enviados quando a conexão volta.
-- [x] Dia sem transporte (motorista cancela e avisa todos), local diferente por dia (ex.: casa dos avós) que muda a rota.
-- [x] Recuperação de senha, Termos de Uso e Política de Privacidade com aceite registrado (LGPD), relatório de falhas do app.
-- [x] Quem cadastra o aluno é o responsável; ele entra na van pelo código de convite (direto) ou pelo ID do motorista (pedido que o motorista aceita ou recusa) e por link de convite.
-- [x] Resumo dos últimos 7 dias para o motorista (viagens, entregas, ausências, alertas).
-- [x] Preferências de aviso (tipos e horário de silêncio), resumo da viagem com horários reais, chegada assistida, "faltam N paradas", van editável com código regenerável.
-- [x] Histórico de viagens, configurações e exclusão de conta (LGPD); a localização é apagada ao fim da viagem.
-- [ ] Provedor de rotas/geocodificação pago em produção.
+| Documento | Conteúdo |
+|---|---|
+| [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) | guia completo para desenvolver, testar e publicar |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | modelo de dados, ciclo da viagem, segurança |
+| [docs/PRODUCAO.md](docs/PRODUCAO.md) | checklist antes de publicar nas lojas |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | consultas de diagnóstico e incidentes comuns |
+| [docs/GUIA-MOTORISTA.md](docs/GUIA-MOTORISTA.md), [docs/GUIA-RESPONSAVEL.md](docs/GUIA-RESPONSAVEL.md) | como usar o app |
 
-## Testar no celular com GPS em segundo plano e push
-Expo Go não suporta GPS em segundo plano nem push em todas as plataformas. Para isso, gere um development build:
-```bash
-npm i -g eas-cli && cd app
-eas login && eas init          # cria o projectId (necessário para o push)
-eas build --profile development --platform ios   # ou android
-```
-
-## Testes
-Banco (133 verificações em 7 arquivos, revertidas no fim): `bash supabase/tests/run.sh --linked` (ou `--local` com `supabase start`). E2E (Playwright, 2 sessões: motorista + responsável): `cd app && npm run e2e`. O CI (GitHub Actions) roda tipos e testes do app a cada push.
-
-`cd app && npm test` (regra de presença e planejamento de rota).
-
-Arquitetura: [docs/ARQUITETURA.md](docs/ARQUITETURA.md) · Produção: [docs/PRODUCAO.md](docs/PRODUCAO.md) · Operação: [docs/RUNBOOK.md](docs/RUNBOOK.md) · Guias: [motorista](docs/GUIA-MOTORISTA.md), [responsável](docs/GUIA-RESPONSAVEL.md).
-
-## Rodando
-```bash
-cd app && npm install && cp .env.example .env  # preencha as chaves do Supabase
-npx expo start
-```
-
-Migrations: `supabase link --project-ref <ref> && supabase db push`.
-
-Sem GPS (ex.: no navegador), use o botão **Simular GPS (teste)**, visível só em desenvolvimento.
+## Pendências conhecidas
+- Provedores de rota, geocodificação e mapas próprios para produção (hoje usa serviços públicos gratuitos).
+- Push e GPS em segundo plano só funcionam em build nativo (não no Expo Go nem na web).
