@@ -133,6 +133,7 @@ Dica: abra o motorista num navegador e o pai numa janela anônima. Tudo atualiza
 | Simulador iOS | `npx expo start` → `i` | Abre no Expo Go. Ligar para um número mostra um aviso (o simulador não tem telefone). |
 | Emulador Android | `npx expo start` → `a` | Com banco local, rode `bash scripts/dev-local.sh --lan` (o emulador não enxerga `127.0.0.1` do Mac). |
 | Celular físico | `npx expo start` e leia o QR code com o Expo Go | Mesma rede Wi-Fi. Com banco local, use `--lan` no script. |
+| App compilado (sem Expo Go) | `npm run ios` / `npm run android` | Veja [10.0](#100-compilar-no-seu-computador-simuladoremulador). |
 | GPS em segundo plano e push | precisa de **development build** (o Expo Go não suporta) | Veja [10.1](#101-development-build-gps-em-segundo-plano-e-push). |
 
 Atalhos úteis no terminal do Expo: `r` recarrega, `j` abre o depurador, `m` abre o menu de dev no aparelho,
@@ -288,6 +289,24 @@ instalável). Perfis em `app/eas.json`:
 | `preview` | versão para testadores (APK no Android; distribuição interna no iOS) |
 | `production` | lojas (número de build incrementado automaticamente) |
 
+### 10.0 Compilar no seu computador (simulador/emulador)
+Precisa do Xcode (iOS) ou do Android Studio (Android). O backend continua sendo o do `.env`
+(nuvem) ou do `.env.local` (banco local); o Metro só entrega o JavaScript.
+```bash
+cd app
+npm run ios          # = npx expo run:ios: gera ios/, instala os pods, compila e abre no simulador
+npm run android      # = npx expo run:android: o mesmo para o emulador Android
+```
+A 1ª compilação leva alguns minutos; as seguintes são incrementais. As pastas `ios/` e `android/` são
+geradas (estão no `.gitignore`): **nunca edite à mão**; mude o `app.json` ou um config plugin e rode
+`npx expo prebuild --clean`. Para escolher o aparelho: `npx expo run:ios --device "iPhone 17 Pro"`.
+Para testar a versão final, sem Metro: `npx expo run:ios --configuration Release`.
+
+> **Xcode 27 / iOS 27**: o SDK exige o ciclo de vida por cenas (UIScene). Isso está ligado em
+> `app.json` → `expo-build-properties` → `ios.enableSceneSupport: true` (precisa de Expo ≥ 57.0.23).
+> Sem isso, o app compila mas fecha ao abrir com "UIScene life cycle is required". No SDK 58 a opção
+> deixa de ser necessária e pode ser removida.
+
 ### 10.1 Development build (GPS em segundo plano e push)
 ```bash
 cd app
@@ -338,6 +357,7 @@ de mapa próprios, SMTP, textos legais, identificador do app.
 | Sintoma | Solução |
 |---|---|
 | Tela branca depois de atualizar pacotes ou trocar o `.env` | `npx expo start -c` (limpa o cache do Metro) |
+| App compilado fecha ao abrir: "UIScene life cycle is required" | confira `enableSceneSupport` no `app.json` e rode `npx expo prebuild -p ios --clean` (veja [10.0](#100-compilar-no-seu-computador-simuladoremulador)) |
 | "Port 8081 is being used" | outro Expo aberto: feche-o ou aceite outra porta |
 | Celular ou emulador Android não conecta no banco local | `bash scripts/dev-local.sh --lan` e reinicie o Expo com `-c` |
 | `docker info` falha / `supabase start` trava | abra o Docker Desktop; `supabase stop` e tente de novo |
