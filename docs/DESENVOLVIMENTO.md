@@ -357,6 +357,7 @@ de mapa próprios, SMTP, textos legais, identificador do app.
 | Sintoma | Solução |
 |---|---|
 | Tela branca depois de atualizar pacotes ou trocar o `.env` | `npx expo start -c` (limpa o cache do Metro) |
+| Compilação iOS falha depois de atualizar o Xcode (ex.: "cannot find type '__ObjC::expo'" em `ExpoModulesJSI`) | os módulos pré-compilados do Expo ficaram para trás: `npx expo install --fix`, depois `rm -rf node_modules && npm ci` e `npx expo prebuild -p ios --clean` |
 | App compilado fecha ao abrir: "UIScene life cycle is required" | confira `enableSceneSupport` no `app.json` e rode `npx expo prebuild -p ios --clean` (veja [10.0](#100-compilar-no-seu-computador-simuladoremulador)) |
 | "Port 8081 is being used" | outro Expo aberto: feche-o ou aceite outra porta |
 | Celular ou emulador Android não conecta no banco local | `bash scripts/dev-local.sh --lan` e reinicie o Expo com `-c` |
