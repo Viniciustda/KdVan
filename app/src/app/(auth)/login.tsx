@@ -31,7 +31,7 @@ export default function Login() {
 
   return (
     <Screen center contentStyle={{ maxWidth: 480, width: '100%', alignSelf: 'center' }}>
-      <BrandMark title="Transporte Escolar" subtitle="Acompanhe a van em tempo real e avise o motorista com um toque." />
+      <BrandMark title="KdVan" subtitle="Acompanhe a van em tempo real e avise o motorista com um toque." />
       <Field
         label="E-mail" placeholder="voce@email.com" autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
         autoComplete="email" textContentType="username" returnKeyType="next" value={email} onChangeText={setEmail}

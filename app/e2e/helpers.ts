@@ -19,7 +19,7 @@ export async function signUp(page: Page, role: 'driver' | 'guardian', name: stri
   await page.getByRole('button', { name: role === 'driver' ? 'Sou motorista' : 'Sou pai/mãe' }).click();
   await page.getByLabel('Nome completo').fill(name);
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page).toHaveURL(new RegExp(`/${role}`));

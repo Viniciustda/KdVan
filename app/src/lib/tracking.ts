@@ -36,7 +36,7 @@ export async function startTracking(vanId: string): Promise<{ ok: boolean; messa
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: 'Transporte Escolar',
+      notificationTitle: 'KdVan',
       notificationBody: 'Compartilhando a localização da van com os pais',
     },
   });

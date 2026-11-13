@@ -32,7 +32,7 @@ export function GuardiansSection({ studentId, studentName, guardians, userId, is
     const c = data as string;
     setCode(c);
     // já abre o compartilhamento: é para isso que o código existe
-    const message = `Use o código ${c} no app Transporte Escolar (Tenho um código de convite) para acompanhar ${studentName} comigo. Vale por 7 dias.`;
+    const message = `Use o código ${c} no app KdVan (Tenho um código de convite) para acompanhar ${studentName} comigo. Vale por 7 dias.`;
     if ((await shareMessage(message)) === 'copied') toast.show('Convite copiado. Cole no WhatsApp ou SMS.');
   }
 

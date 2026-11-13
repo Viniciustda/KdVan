@@ -3,7 +3,7 @@ export const CONSENT_VERSION = '2026-10-v1';
 
 // MODELOS: revise com um advogado antes de publicar nas lojas.
 export const TERMS: { title: string; body: string }[] = [
-  { title: '1. O que é o serviço', body: 'O Transporte Escolar conecta responsáveis e motoristas de van escolar para acompanhamento do trajeto, aviso de ausências e organização da rota. O app não presta o serviço de transporte nem intermedeia pagamentos.' },
+  { title: '1. O que é o serviço', body: 'O KdVan conecta responsáveis e motoristas de van escolar para acompanhamento do trajeto, aviso de ausências e organização da rota. O app não presta o serviço de transporte nem intermedeia pagamentos.' },
   { title: '2. Cadastro e responsabilidades', body: 'Você deve informar dados verdadeiros e manter sua senha em sigilo. Responsáveis declaram ter autoridade legal sobre os alunos cadastrados. Motoristas declaram ter autorização para exercer a atividade.' },
   { title: '3. Uso adequado', body: 'É proibido usar o app para fins ilícitos, acessar dados de terceiros sem autorização ou interferir no funcionamento do serviço. Informações de localização devem ser usadas somente para o acompanhamento do transporte.' },
   { title: '4. Limitações', body: 'Previsões de chegada dependem de GPS, conexão e trânsito e podem variar. O app é uma ferramenta de apoio e não substitui a comunicação direta entre responsável e motorista em situações de urgência.' },

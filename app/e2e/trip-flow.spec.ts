@@ -168,7 +168,7 @@ async function cleanup(page: Page) {
 test('login com senha errada mostra erro na própria tela', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill('ninguem@example.com');
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
 });
@@ -177,7 +177,7 @@ test('cadastro exige aceitar os termos', async ({ page }) => {
   await page.goto('/signup');
   await page.getByLabel('Nome completo').fill('Fulano');
   await page.getByLabel('E-mail').fill(uniqueEmail('termos'));
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText(/aceite os Termos de Uso/)).toBeVisible();
   await expect(page).toHaveURL(/signup/);
