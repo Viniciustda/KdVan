@@ -152,7 +152,8 @@
             "enableSceneSupport": true
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "transporteescolar",
     "description": "Acompanhe o transporte escolar do seu filho em tempo real e avise o motorista com um toque.",
