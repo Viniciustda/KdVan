@@ -74,8 +74,8 @@ docker info    # deve responder sem erro
 
 ### 3.1 Baixar e instalar dependências
 ```bash
-git clone git@github.com:Viniciustda/Transporte-Escolar.git
-cd Transporte-Escolar/app
+git clone https://github.com/Viniciustda/KdVan.git
+cd KdVan/app
 npm ci
 ```
 

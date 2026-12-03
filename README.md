@@ -1,10 +1,25 @@
 # KdVan
 
+> **Status:** MVP funcional, ainda em desenvolvimento. Veja as [pendências conhecidas](#pendências-conhecidas).
+
 App para o transporte escolar por van. O **responsável** acompanha o filho em tempo real e avisa o
 motorista com um toque; o **motorista** recebe a rota otimizada, atualizada sozinha quando alguém não vai.
 
 Um único app (iOS, Android e web) com os dois perfis, feito com **Expo / React Native + TypeScript**
 sobre o **Supabase** (Postgres, Auth, Realtime, regras de acesso no banco).
+
+Projeto feito em dupla por **Vinicius Trindade** ([@Viniciustda](https://github.com/Viniciustda)) e **Brendo** ([@justbrendo](https://github.com/justbrendo))
+para a disciplina Empreendimentos em Informática, DCC/UFMG, segundo semestre de 2026.
+
+## Destaques técnicos
+
+- **Segurança no banco:** cada tabela tem regras de acesso (RLS) no Postgres, conferidas por 161 testes SQL. Um
+  responsável só vê os próprios filhos, e um motorista só vê os alunos da própria van.
+- **Tempo real:** a posição da van e a situação de cada aluno chegam aos pais pelo Supabase Realtime.
+- **Rotas:** buscas e entregas em duas fases, respeitando o horário de cada escola, com rota local quando o
+  servidor de rotas falha.
+- **Sem sinal:** embarques e entregas ficam numa fila no aparelho e são enviados quando a conexão volta.
+- **Testes e CI:** testes unitários, de componentes e ponta a ponta (Playwright), todos rodando no GitHub Actions.
 
 ## Comece aqui
 
@@ -14,7 +29,7 @@ como rodar em cada plataforma, onde fica cada coisa, testes, banco, build e prob
 O caminho rápido (precisa de Node 22, Docker e o [Supabase CLI](https://supabase.com/docs/guides/cli)):
 
 ```bash
-git clone git@github.com:Viniciustda/Transporte-Escolar.git && cd Transporte-Escolar
+git clone https://github.com/Viniciustda/KdVan.git && cd KdVan
 cd app && npm ci && cd ..
 bash scripts/dev-local.sh      # banco local com dados de exemplo; gera app/.env.local
 cd app && npx expo start -c    # w = navegador · i = simulador iOS · a = Android

@@ -1,3 +1,6 @@
 
 # vídeos de demonstração (gerados por scripts/demo)
 /apresentacao/
+
+# Configurações locais de assistentes de IA
+.claude/
