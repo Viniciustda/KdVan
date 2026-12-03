@@ -8,7 +8,8 @@ motorista com um toque; o **motorista** recebe a rota otimizada, atualizada sozi
 Um único app (iOS, Android e web) com os dois perfis, feito com **Expo / React Native + TypeScript**
 sobre o **Supabase** (Postgres, Auth, Realtime, regras de acesso no banco).
 
-Projeto feito em dupla por **Vinicius Trindade** ([@Viniciustda](https://github.com/Viniciustda)) e **Brendo** ([@justbrendo](https://github.com/justbrendo))
+Projeto feito por **Vinicius Trindade** ([@Viniciustda](https://github.com/Viniciustda)), **Brendo** ([@justbrendo](https://github.com/justbrendo)),
+**Guilherme Guerra** e **Mateus Gomes**
 para a disciplina Empreendimentos em Informática, DCC/UFMG, segundo semestre de 2026.
 
 ## Destaques técnicos
